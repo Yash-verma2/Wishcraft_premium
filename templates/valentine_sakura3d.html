@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title }} — 3D Sakura Blossom Valley</title>
+
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16x16.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,700&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh;
+      overflow: hidden; background: #2b182e;
+      font-family: 'Plus Jakarta Sans', sans-serif; color: #fff5f7;
+      touch-action: none;
+    }
+    .font-rom { font-family: 'Playfair Display', serif; }
+    .font-hand { font-family: 'Kalam', cursive; }
+    #gameCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+
+    .hud-glass {
+      background: rgba(48, 22, 42, 0.58);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(254, 205, 211, 0.34);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+    .pad-btn {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: rgba(46, 20, 40, 0.62); border: 1px solid rgba(254, 205, 211, 0.32);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; backdrop-filter: blur(8px);
+    }
+    .pad-btn:active { background: rgba(244, 114, 182, 0.5); border-color: #fbcfe8; transform: scale(0.93); }
+    #introOverlay { transition: opacity 0.7s ease, visibility 0.7s ease; }
+    #introOverlay.started { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes promptPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.58); }
+      50% { box-shadow: 0 0 0 14px rgba(251, 113, 133, 0); }
+    }
+    .prompt-pulse { animation: promptPulse 1.8s infinite; }
+    .love-paper {
+      background: linear-gradient(165deg, #fff6f8, #fce7f3);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Intro Splash -->
+  <div id="introOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center bg-gradient-to-b from-[#4a1c3f]/80 via-[#882855]/72 to-[#2a132c]/86 backdrop-blur-md">
+    <p class="text-[11px] uppercase tracking-[0.42em] text-pink-200 font-bold mb-3">Open-Air 3D Sakura Valley</p>
+    <h1 class="font-rom text-4xl sm:text-6xl font-extrabold italic text-transparent bg-clip-text bg-gradient-to-r from-pink-100 via-white to-rose-200 leading-tight">
+      {{ title }}
+    </h1>
+    <p class="text-sm sm:text-base text-pink-50/90 mt-4 max-w-md leading-relaxed">
+      Cross the crimson arched bridge over a glowing lotus lake under falling cherry blossoms with <span class="text-pink-200 font-semibold">{{ sender_name | default('Your Valentine') }}</span>. Discover heart photo trellises, wax-sealed love letters &amp; the crystal heart!
+    </p>
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] text-pink-50/90">
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">WASD / Arrows: Walk</span>
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">Drag / Q·E: Look</span>
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">C: Selfie Cam</span>
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">E / Tap: Open</span>
+    </div>
+    <button id="startWalkBtn" type="button"
+      class="mt-8 px-10 py-4 rounded-full bg-gradient-to-r from-pink-300 via-rose-300 to-fuchsia-300 text-[#2e0c21] font-bold text-xs uppercase tracking-[0.24em] shadow-[0_0_46px_rgba(244,114,182,0.52)] hover:scale-105 transition-transform active:scale-95">
+      Walk the Valley →
+    </button>
+  </div>
+
+  <!-- Top Left HUD -->
+  <div class="fixed top-4 left-4 z-30 hud-glass rounded-2xl px-4 py-2.5 space-y-1 max-w-[260px]">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-pink-300 animate-pulse"></span>
+      <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-pink-100 truncate">{{ name }} &amp; {{ sender_name | default('Valentine') }}</span>
+    </div>
+    <div class="flex items-center gap-3 text-[11px] text-white/90 font-medium tabular-nums">
+      <span>🖼 <span id="hudPhotos">0/0</span></span>
+      <span>💌 <span id="hudLetters">0/0</span></span>
+      <span>💗 <span id="hudGift">Locked</span></span>
+    </div>
+    <button id="guideBtn" type="button" class="mt-0.5 w-full text-left text-[10px] font-semibold text-pink-200 hover:text-white flex items-center gap-1 transition-colors">
+      <span>🧭</span> <span id="guideText">Find next memory</span>
+    </button>
+  </div>
+
+  <!-- Top Right HUD -->
+  <div class="fixed top-4 right-4 z-30 flex flex-col items-end gap-2">
+    <div class="hud-glass rounded-2xl p-1.5 flex flex-col items-center">
+      <canvas id="minimap" width="96" height="108" class="rounded-xl bg-[#201227]/88 border border-white/15"></canvas>
+      <span class="text-[8px] uppercase tracking-[0.22em] text-pink-200/80 mt-1">Valley Map</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="skyModeBtn" type="button" class="hud-glass px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] text-pink-100 hover:border-pink-200/70">
+        🌸 Spring
+      </button>
+      <button id="camModeBtn" type="button" class="hud-glass px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] text-rose-100 hover:border-rose-200/70">
+        📷 Selfie
+      </button>
+    </div>
+    {% if music and 'spotify.com' in music %}
+      <div class="hud-glass rounded-xl p-1 w-56 overflow-hidden">
+        <iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media" class="rounded-lg"></iframe>
+      </div>
+    {% else %}
+      <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+      <button id="musicBtn" type="button" class="hud-glass px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] text-pink-100 hover:border-pink-300/60">
+        <span id="musicLabel">♪ Play Music</span>
+      </button>
+    {% endif %}
+  </div>
+
+  <!-- Interaction Prompt -->
+  <div id="interactPrompt" class="fixed bottom-24 sm:bottom-10 left-1/2 -translate-x-1/2 z-30 hidden">
+    <button id="interactBtn" type="button"
+      class="prompt-pulse px-6 py-3 rounded-full bg-gradient-to-r from-pink-300 via-rose-300 to-fuchsia-300 text-[#2e0c21] font-bold text-xs uppercase tracking-[0.16em] shadow-2xl flex items-center gap-2 hover:scale-105 transition-transform">
+      <span id="interactIcon">💗</span>
+      <span id="interactText">Open</span>
+      <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-mono">E</kbd>
+    </button>
+  </div>
+
+  <!-- Desktop Controls -->
+  <div class="hidden sm:flex fixed bottom-4 left-4 z-20 hud-glass rounded-full px-3.5 py-1.5 items-center gap-3 text-[10px] text-pink-50/90">
+    <span><b class="text-pink-200">WASD</b> Walk</span>
+    <span><b class="text-pink-200">Drag / Q·E</b> Look</span>
+    <span><b class="text-pink-200">C</b> Selfie</span>
+    <span><b class="text-pink-200">E</b> Open</span>
+  </div>
+
+  <!-- Mobile Pad -->
+  <div class="sm:hidden fixed bottom-5 left-5 z-30 grid grid-cols-3 gap-1.5">
+    <div></div><button type="button" class="pad-btn" data-dir="f">↑</button><div></div>
+    <button type="button" class="pad-btn" data-dir="l">←</button>
+    <button type="button" class="pad-btn" data-dir="b">↓</button>
+    <button type="button" class="pad-btn" data-dir="r">→</button>
+  </div>
+  <div class="sm:hidden fixed bottom-6 right-5 z-30 flex gap-2">
+    <button type="button" class="pad-btn" data-dir="tl">↺</button>
+    <button type="button" class="pad-btn" data-dir="tr">↻</button>
+  </div>
+
+  <!-- Modal -->
+  <div id="viewModal" class="fixed inset-0 z-50 hidden bg-black/76 backdrop-blur-md items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl relative border border-pink-300/40 bg-[#231224]">
+      <button id="modalCloseBtn" type="button"
+        class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center text-sm border border-white/20">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Safe JSON Data -->
+  <script type="application/json" id="messages-data">{{ messages | tojson }}</script>
+  <script type="application/json" id="gallery-data">{{ gallery_images | tojson }}</script>
+  <script type="application/json" id="main-image-data">{{ main_image | tojson }}</script>
+  <script type="application/json" id="gift-image-data">{{ gift_image | tojson }}</script>
+  <script type="application/json" id="meta-data">{{ {
+    "name": name,
+    "sender": sender_name | default("Your Valentine"),
+    "receiverGender": receiver_gender | default("girl"),
+    "senderGender": sender_gender | default("boy"),
+    "title": title,
+    "promise": ny_promise | default("Every blossom falls to remind me how deeply I adore you."),
+    "galleryLink": gallery_link | default("")
+  } | tojson }}</script>
+
+  <script>
+    const rawMsgs = JSON.parse(document.getElementById('messages-data').textContent || '[]');
+    const messages = rawMsgs.length ? rawMsgs : [
+      "Tumhari hansi mere liye is sakura valley ki sabse khoobsurat bahaar hai. Happy Valentine's Day! 🌸💗",
+      "Walking across this bridge with you feels like every love song finally makes sense. ✨",
+      "No matter how many seasons change, my favorite place will always be right beside you. 🌹"
+    ];
+    const galleryRaw = JSON.parse(document.getElementById('gallery-data').textContent || '[]');
+    const mainImg = JSON.parse(document.getElementById('main-image-data').textContent || '""');
+    const giftImg = JSON.parse(document.getElementById('gift-image-data').textContent || '""');
+    const meta = JSON.parse(document.getElementById('meta-data').textContent || '{}');
+    const photos = galleryRaw.length ? galleryRaw.slice() : (mainImg ? [mainImg] : []);
+    if (mainImg && !photos.includes(mainImg)) photos.unshift(mainImg);
+
+    // ── Mobile-Optimized Renderer ──
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const fog = new THREE.FogExp2(0xf2c6d4, 0.0145);
+    scene.fog = fog;
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 145);
+
+    // ── Sky Dome (Pastel Spring Breeze ↔ Starlit Sakura) ──
+    function makeSkyTex(night) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      if (!night) {
+        g.addColorStop(0.0, '#7299d4');
+        g.addColorStop(0.36, '#c7a4d6');
+        g.addColorStop(0.64, '#f8c6d8');
+        g.addColorStop(0.84, '#ffe4ec');
+        g.addColorStop(1.0, '#fff5f7');
+      } else {
+        g.addColorStop(0.0, '#0f0c24');
+        g.addColorStop(0.45, '#2b1945');
+        g.addColorStop(0.76, '#5c2652');
+        g.addColorStop(1.0, '#80385e');
+      }
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      if (night) {
+        for (let i = 0; i < 190; i++) {
+          ctx.fillStyle = `rgba(255,235,245,${0.3 + Math.random() * 0.7})`;
+          ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 320, Math.random() * 1.6 + 0.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = 'rgba(255,255,255,0.42)';
+          ctx.beginPath(); ctx.ellipse(Math.random() * 512, 170 + Math.random() * 110, 52 + Math.random() * 40, 14, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding; return tex;
+    }
+    const dayTex = makeSkyTex(false), nightTex = makeSkyTex(true);
+    const skyMat = new THREE.MeshBasicMaterial({ map: dayTex, side: THREE.BackSide, fog: false });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(82, 24, 16), skyMat));
+
+    const ambLight = new THREE.AmbientLight(0xfff0f5, 0.82);
+    const hemiLight = new THREE.HemisphereLight(0xffdce8, 0x3b6e52, 0.8);
+    const dirLight = new THREE.DirectionalLight(0xffe4ec, 0.92); dirLight.position.set(14, 24, -18);
+    const heartLight = new THREE.PointLight(0xff6b9d, 1.55, 16); heartLight.position.set(0, 3.8, -16.5);
+    scene.add(ambLight, hemiLight, dirLight, heartLight);
+
+    // ── Crystal Lake & Two Lush Sakura Meadows ──
+    const lake = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 36),
+      new THREE.MeshStandardMaterial({ color: 0x5c9bd4, roughness: 0.16, metalness: 0.45 })
+    );
+    lake.rotation.x = -Math.PI / 2; lake.position.set(0, -0.35, -3.5);
+    scene.add(lake);
+
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x5b9e66, roughness: 0.92 });
+    const entryLawn = new THREE.Mesh(new THREE.CylinderGeometry(14, 15.5, 0.9, 28), grassMat);
+    entryLawn.scale.set(1.25, 1, 0.72); entryLawn.position.set(0, -0.45, 10.5); scene.add(entryLawn);
+    const heartIsland = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 13, 0.9, 28), grassMat);
+    heartIsland.scale.set(1.15, 1, 0.78); heartIsland.position.set(0, -0.45, -16.8); scene.add(heartIsland);
+
+    // Soft Distant Mountain Silhouettes
+    const mtnMat = new THREE.MeshStandardMaterial({ color: 0x7c6a94, roughness: 0.95 });
+    [[-34, -38, 22, 13], [32, -40, 24, 14.5], [0, -48, 28, 12]].forEach(([x, z, r, h]) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), mtnMat);
+      m.position.set(x, h * 0.42, z); scene.add(m);
+    });
+
+    // ── Iconic Arched Crimson Wooden Footbridge ──
+    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.52 });
+    const bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x6b3b2a, roughness: 0.78 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf4c55b, metalness: 0.8, roughness: 0.25 });
+    const lanternGlow = new THREE.MeshBasicMaterial({ color: 0xffd7a8 });
+
+    function bridgeHeight(z) {
+      if (z > 3.5 || z < -10.5) return 0;
+      const u = (z + 3.5) / 7.0; // -1..1
+      return Math.max(0, (1 - u * u) * 1.65);
+    }
+    for (let i = 0; i < 18; i++) {
+      const z = 3.5 - (i / 17) * 14.0;
+      const y = bridgeHeight(z);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.24, 0.92), bridgeDeckMat);
+      plank.position.set(0, y, z); scene.add(plank);
+    }
+    [-2.05, 2.05].forEach(x => {
+      const pts = [];
+      for (let i = 0; i <= 14; i++) {
+        const z = 3.5 - (i / 14) * 14.0;
+        pts.push(new THREE.Vector3(x, bridgeHeight(z) + 1.02, z));
+      }
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, 0.085, 6, false), crimsonMat));
+      [3.5, -0.0, -3.5, -7.0, -10.5].forEach(z => {
+        const by = bridgeHeight(z);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.25, 0.22), crimsonMat);
+        post.position.set(x, by + 0.58, z); scene.add(post);
+        const fin = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), goldMat);
+        fin.position.set(x, by + 1.28, z); scene.add(fin);
+      });
+    });
+
+    // ── Floating Lotus Lanterns Drifting on the Lake ──
+    const lotusPool = [];
+    const lotMat = new THREE.MeshBasicMaterial({ color: 0xffb3c6 });
+    for (let i = 0; i < (isMobile ? 12 : 20); i++) {
+      const lg = new THREE.Group();
+      const pet = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.14, 0.14, 7), lotMat);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), lanternGlow); glow.position.y = 0.14;
+      lg.add(pet, glow);
+      const lx = (i % 2 === 0 ? -1 : 1) * (3.6 + Math.random() * 14);
+      const lz = -8.5 + Math.random() * 10;
+      lg.position.set(lx, -0.27, lz);
+      lg.userData = { baseX: lx, phase: Math.random() * 6.28 };
+      scene.add(lg); lotusPool.push(lg);
+    }
+
+    // ── Lush Blooming Sakura Trees ──
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0x4d3228, roughness: 0.88 });
+    const blosA = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.72 });
+    const blosB = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.72 });
+    const blosC = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.72 });
+    function addSakura(x, z, s = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 2.9, 7), barkMat); trunk.position.y = 1.45;
+      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 0), blosA); c1.position.y = 3.25; c1.scale.set(1.25, 0.82, 1.15);
+      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 0), blosB); c2.position.set(0.95, 3.65, 0.35);
+      const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), blosC); c3.position.set(-0.9, 3.45, -0.35);
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(2.1, 12), new THREE.MeshBasicMaterial({ color: 0x2a1829, transparent: true, opacity: 0.2 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.025;
+      g.add(sh, trunk, c1, c2, c3); g.position.set(x, 0, z); g.scale.setScalar(s);
+      scene.add(g);
+    }
+    [
+      [-8.5, 9.5, 1.15], [8.8, 9.2, 1.1], [-12.5, 13.0, 1.2], [12.5, 12.5, 1.05],
+      [-7.8, -14.5, 1.15], [7.8, -14.5, 1.15], [-9.2, -20.5, 1.25], [9.2, -20.5, 1.2],
+      [-3.8, -23.2, 1.3], [3.8, -23.2, 1.25]
+    ].forEach(([x, z, s]) => addSakura(x, z, s));
+
+    // Stone Toro Garden Lanterns
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcbc2c8, roughness: 0.9 });
+    [[-3.2, 5.2], [3.2, 5.2], [-3.2, -12.0], [3.2, -12.0]].forEach(([x, z]) => {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 1.05, 6), stoneMat); b.position.set(x, 0.52, z);
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), lanternGlow); l.position.set(x, 1.2, z);
+      const r = new THREE.Mesh(new THREE.ConeGeometry(0.54, 0.34, 6), stoneMat); r.position.set(x, 1.52, z);
+      scene.add(b, l, r);
+    });
+
+    // ── Grand Heart Arch Pavilion & Spinning Crystal Heart ──
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, 0.25);
+    heartShape.bezierCurveTo(0, 0.55, -0.5, 0.55, -0.5, 0.15);
+    heartShape.bezierCurveTo(-0.5, -0.25, 0, -0.52, 0, -0.78);
+    heartShape.bezierCurveTo(0, -0.52, 0.5, -0.25, 0.5, 0.15);
+    heartShape.bezierCurveTo(0.5, 0.55, 0, 0.55, 0, 0.25);
+    const heartGeo = new THREE.ExtrudeGeometry(heartShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2 });
+    heartGeo.center();
+
+    const archFrame = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.22, 10, 32, Math.PI), crimsonMat);
+    archFrame.position.set(0, 0.9, -18.5); scene.add(archFrame);
+    const archTrim = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.06, 6, 28, Math.PI), lanternGlow);
+    archTrim.position.set(0, 0.9, -18.42); scene.add(archTrim);
+    [-3.3, 3.3].forEach(ax => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 1.2, 8), crimsonMat); p.position.set(ax, 0.55, -18.5); scene.add(p);
+    });
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 1.0, 16), new THREE.MeshStandardMaterial({ color: 0xfff5f7 }));
+    ped.position.set(0, 0.5, -16.8); scene.add(ped);
+    const crystalHeart = new THREE.Mesh(
+      heartGeo,
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.65, roughness: 0.18, metalness: 0.35 })
+    );
+    crystalHeart.scale.setScalar(1.35); crystalHeart.position.set(0, 1.85, -16.8);
+    scene.add(crystalHeart);
+
+    // Floating Heart Balloons above Heart Island & Rose Petals across the Crimson Bridge
+    const hBalloons = [];
+    const hbCols = [0xf43f5e, 0xfb7185, 0xf9a8d4];
+    for (let i = 0; i < (isMobile ? 6 : 10); i++) {
+      const hg = new THREE.Group();
+      const hb = new THREE.Mesh(heartGeo, new THREE.MeshStandardMaterial({ color: hbCols[i % 3], roughness: 0.28 }));
+      hb.scale.setScalar(0.62);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.1, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
+      st.position.y = -0.8; hg.add(hb, st);
+      hg.position.set((Math.random() - 0.5) * 14, 3.8 + Math.random() * 3.5, -15 - Math.random() * 6);
+      hg.userData = { baseY: hg.position.y, phase: Math.random() * 6.28 };
+      scene.add(hg); hBalloons.push(hg);
+    }
+    const brPetGeo = new THREE.CircleGeometry(0.14, 5);
+    const brPetMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < (isMobile ? 16 : 28); i++) {
+      const bz = 3.2 - Math.random() * 13.4;
+      const bp = new THREE.Mesh(brPetGeo, brPetMat); bp.rotation.x = -Math.PI / 2;
+      bp.position.set((Math.random() - 0.5) * 3.2, bridgeHeight(bz) + 0.14, bz);
+      scene.add(bp);
+    }
+
+    // ── Zero-Leak Falling Sakura Blossom Petals Pool ──
+    const PETAL_N = isMobile ? 55 : 110;
+    const petalPool = [];
+    const petGeo = new THREE.PlaneGeometry(0.2, 0.14);
+    const petMatA = new THREE.MeshBasicMaterial({ color: 0xfbcfe8, side: THREE.DoubleSide });
+    const petMatB = new THREE.MeshBasicMaterial({ color: 0xf9a8d4, side: THREE.DoubleSide });
+    for (let i = 0; i < PETAL_N; i++) {
+      const p = new THREE.Mesh(petGeo, i % 2 === 0 ? petMatA : petMatB);
+      p.position.set((Math.random() - 0.5) * 32, Math.random() * 10 + 0.5, -24 + Math.random() * 40);
+      p.userData = { vy: 0.8 + Math.random() * 0.8, vx: 0.4 + Math.random() * 0.5, spin: (Math.random() - 0.5) * 3 };
+      scene.add(p); petalPool.push(p);
+    }
+
+    // ── Heart-Framed Photo Trellises ──
+    const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
+    const interactables = [];
+    const colliders = [{ x: 0, z: -16.8, r: 1.35 }];
+    const photoCoords = [[-5.6, 8.2], [5.6, 8.2], [-4.8, -14.2], [4.8, -14.2]];
+    photos.slice(0, 4).forEach((src, i) => {
+      const [x, z] = photoCoords[i];
+      const fg = new THREE.Group(); fg.position.set(x, 0, z);
+      fg.rotation.y = (x < 0 ? 1 : -1) * Math.PI / 4;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.95, 0.14), crimsonMat); frame.position.y = 2.05;
+      const matte = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.7), new THREE.MeshBasicMaterial({ color: 0xfff5f7 })); matte.position.set(0, 2.05, 0.08);
+      const picMat = new THREE.MeshBasicMaterial({ color: 0x3b1f3d });
+      loader.load(src, (t) => { t.encoding = THREE.sRGBEncoding; picMat.map = t; picMat.color.set(0xffffff); picMat.needsUpdate = true; });
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 1.48), picMat); pic.position.set(0, 2.05, 0.095);
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 0.14), crimsonMat); legL.position.set(-1.1, 0.9, 0);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 0.14), crimsonMat); legR.position.set(1.1, 0.9, 0);
+      fg.add(frame, matte, pic, legL, legR); scene.add(fg);
+      colliders.push({ x, z, r: 1.1 });
+      interactables.push({ type: 'photo', id: `photo-${i}`, label: `Blossom Memory #${i + 1}`, icon: '🖼️', x, z, rawX: x, rawZ: z, src, index: i, visited: false });
+    });
+
+    // ── Wax-Sealed Love Letter Stands ──
+    const letterMeshes = [];
+    const letterSpots = [[-2.6, 8.6], [2.6, 8.6], [-2.8, -13.2], [2.8, -13.2]];
+    messages.slice(0, 4).forEach((msg, i) => {
+      const [x, z] = letterSpots[i];
+      const pedL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.0, 10), stoneMat); pedL.position.set(x, 0.5, z);
+      const env = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.5, 0.07), new THREE.MeshStandardMaterial({ color: 0xffe4e6, emissive: 0xf43f5e, emissiveIntensity: 0.45 }));
+      env.position.set(x, 1.48, z);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.11, 10), new THREE.MeshBasicMaterial({ color: 0xbe123c }));
+      seal.rotation.x = Math.PI / 2; seal.position.z = 0.03; env.add(seal);
+      scene.add(pedL, env);
+      letterMeshes.push({ mesh: env, baseY: 1.48, phase: i * 1.2 });
+      colliders.push({ x, z, r: 0.65 });
+      interactables.push({ type: 'letter', id: `letter-${i}`, label: `Love Letter #${i + 1}`, icon: '💌', x, z, rawX: x, rawZ: z, text: msg, index: i, visited: false });
+    });
+    interactables.push({ type: 'gift', id: 'heart-main', label: 'Unlock Crystal Heart', icon: '💗', x: 0, z: -15.3, rawX: 0, rawZ: -16.8, visited: false });
+
+    const guideBeacon = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.24, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92 })
+    );
+    scene.add(guideBeacon);
+
+    // ── Stylized Articulated Boy & Girl Characters ──
+    function makeNameSprite(text, colorHex) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(38, 16, 36, 0.8)';
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(14, 10, 228, 44, 22); else ctx.rect(14, 10, 228, 44); ctx.fill();
+      ctx.strokeStyle = colorHex; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 23px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText((text || 'Love').slice(0, 14), 128, 40);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+      sp.scale.set(1.65, 0.41, 1); return sp;
+    }
+
+    function createCharacter(gender, labelText) {
+      const g = new THREE.Group(); const isGirl = gender === 'girl';
+      const skinMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0xfbd8be : 0xf2c8a8, roughness: 0.6 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0x2a1414 : 0x1c1410, roughness: 0.45 });
+      const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pup = new THREE.MeshBasicMaterial({ color: 0x1a1426 });
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.62 });
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.48, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0xf4d0b6 : 0x1f2937, roughness: 0.7 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xfff5f7, roughness: 0.4 });
+      function makeLeg(x) {
+        const p = new THREE.Group(); p.position.set(x, 0.62, 0);
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.52, 10), legMat); l.position.y = -0.26;
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.3), shoeMat); s.position.set(0, -0.56, 0.06);
+        p.add(l, s); return p;
+      }
+      const legL = makeLeg(-0.14), legR = makeLeg(0.14); g.add(legL, legR);
+
+      const torsoGroup = new THREE.Group(); torsoGroup.position.y = 0.92;
+      if (isGirl) {
+        const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.46, 0.58, 16), new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 })); sk.position.y = -0.15;
+        const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.38, 14), new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.45 })); tp.position.y = 0.25;
+        const belt = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 18), new THREE.MeshBasicMaterial({ color: 0xbe123c })); belt.rotation.x = Math.PI / 2; belt.position.y = 0.08;
+        torsoGroup.add(sk, tp, belt);
+      } else {
+        const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.68, 14), new THREE.MeshStandardMaterial({ color: 0x4c1d4b, roughness: 0.52 })); coat.position.y = 0.12;
+        const tee = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0xfff1f2, roughness: 0.7 })); tee.position.set(0, 0.12, 0.23);
+        torsoGroup.add(coat, tee);
+      }
+      g.add(torsoGroup);
+
+      const slv = new THREE.MeshStandardMaterial({ color: isGirl ? 0xf9a8d4 : 0x701a75, roughness: 0.5 });
+      function makeArm(x) {
+        const p = new THREE.Group(); p.position.set(x, 1.32, 0);
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.44, 8), slv); s.position.y = -0.22;
+        const h = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), skinMat); h.position.y = -0.46;
+        p.add(s, h); return p;
+      }
+      const armL = makeArm(isGirl ? -0.29 : -0.34), armR = makeArm(isGirl ? 0.29 : 0.34); g.add(armL, armR);
+
+      const headGroup = new THREE.Group(); headGroup.position.y = 1.68;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 16), skinMat); head.scale.set(1, 1.03, 0.96); headGroup.add(head);
+      [-0.1, 0.1].forEach(ex => {
+        const sc = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), eyeW); sc.position.set(ex, 0.02, 0.235); sc.scale.set(0.95, 1.1, 0.5);
+        const pu = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), pup); pu.position.set(ex, 0.015, 0.258);
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 6), eyeW); sp.position.set(ex + 0.014, 0.032, 0.288);
+        const bl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), blushMat); bl.position.set(ex * 1.45, -0.055, 0.23); bl.scale.set(1.2, 0.6, 0.3);
+        headGroup.add(sc, pu, sp, bl);
+      });
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x9f1239 }));
+      smile.position.set(0, -0.075, 0.252); smile.rotation.z = Math.PI; headGroup.add(smile);
+
+      if (isGirl) {
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.305, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat); ch.position.y = 0.03;
+        const bh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.62, 12), hairMat); bh.position.set(0, -0.18, -0.12);
+        const bl = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf472b6 })); bl.position.set(0.2, 0.21, 0.14);
+        headGroup.add(ch, bh, bl);
+      } else {
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat); ch.position.y = 0.04;
+        const qu = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.13, 0.2), hairMat); qu.position.set(0, 0.23, 0.12); qu.rotation.x = -0.3;
+        headGroup.add(ch, qu);
+      }
+      g.add(headGroup);
+      const tag = makeNameSprite(labelText, isGirl ? '#f9a8d4' : '#f0abfc'); tag.position.y = 2.34; g.add(tag);
+      g.userData = { legL, legR, armL, armR, headGroup, torsoGroup };
+      return g;
+    }
+
+    const receiver = createCharacter(meta.receiverGender || 'girl', meta.name || 'You');
+    receiver.position.set(-0.55, 0, 12.2); scene.add(receiver);
+    const sender = createCharacter(meta.senderGender || 'boy', meta.sender || 'Love');
+    sender.position.set(0.55, 0, 12.3); scene.add(sender);
+
+    // ── Sky Toggle ──
+    let nightSky = false;
+    const skyModeBtn = document.getElementById('skyModeBtn');
+    skyModeBtn.addEventListener('click', () => {
+      nightSky = !nightSky;
+      skyMat.map = nightSky ? nightTex : dayTex; skyMat.needsUpdate = true;
+      fog.color.setHex(nightSky ? 0x2c1738 : 0xf2c6d4);
+      lake.material.color.setHex(nightSky ? 0x1e355e : 0x5c9bd4);
+      ambLight.intensity = nightSky ? 0.52 : 0.82;
+      dirLight.intensity = nightSky ? 0.42 : 0.92;
+      heartLight.intensity = nightSky ? 2.1 : 1.55;
+      skyModeBtn.textContent = nightSky ? '🌙 Twilight' : '🌸 Spring';
+    });
+
+    // ── Input & HUD ──
+    const keys = {}; let frontSelfieCam = false;
+    const camModeBtn = document.getElementById('camModeBtn');
+    function toggleCam() { frontSelfieCam = !frontSelfieCam; camModeBtn.textContent = frontSelfieCam ? '📷 Follow' : '📷 Selfie'; }
+    camModeBtn.addEventListener('click', toggleCam);
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE' && currentTarget && viewModal.classList.contains('hidden')) openInteract(currentTarget);
+      if (e.code === 'KeyC') toggleCam();
+      if (e.code === 'Escape') closeModal();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    document.querySelectorAll('.pad-btn').forEach(btn => {
+      const dir = btn.dataset.dir, set = (v) => { keys['PAD_' + dir] = v; };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
+      btn.addEventListener('pointerup', () => set(false));
+      btn.addEventListener('pointerleave', () => set(false));
+      btn.addEventListener('pointercancel', () => set(false));
+    });
+    let yaw = 0, dragging = false, lastX = 0;
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => { if (!dragging) return; yaw -= (e.clientX - lastX) * 0.0055; lastX = e.clientX; });
+
+    let audioCtx = null;
+    function chime(freq = 640, dur = 0.5) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.42, audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(0.055, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    const hudPhotos = document.getElementById('hudPhotos'), hudLetters = document.getElementById('hudLetters'), hudGift = document.getElementById('hudGift');
+    const guideText = document.getElementById('guideText');
+    const totalP = interactables.filter(o => o.type === 'photo').length, totalL = interactables.filter(o => o.type === 'letter').length;
+    let guideTarget = null, heartUnlocked = false, celebrateTimer = 0;
+    function getNext() { return interactables.find(o => !o.visited && o.type !== 'gift') || interactables.find(o => !o.visited) || null; }
+    function updateHUD() {
+      hudPhotos.textContent = `${interactables.filter(o => o.type === 'photo' && o.visited).length}/${totalP}`;
+      hudLetters.textContent = `${interactables.filter(o => o.type === 'letter' && o.visited).length}/${totalL}`;
+      hudGift.textContent = heartUnlocked ? 'Unlocked ✓' : 'Locked';
+      guideTarget = getNext(); guideText.textContent = guideTarget ? `Next: ${guideTarget.label}` : 'All Found 💗';
+    }
+    document.getElementById('guideBtn').addEventListener('click', () => {
+      guideTarget = getNext();
+      if (!guideTarget) { if (window.confetti) confetti({ particleCount: 95, spread: 85, origin: { y: 0.5 }, colors: ['#f472b6', '#fda4af', '#fff'] }); return; }
+      yaw = Math.atan2(-(guideTarget.rawX - receiver.position.x), -(guideTarget.rawZ - receiver.position.z));
+      chime(720, 0.3);
+    });
+    updateHUD();
+
+    const viewModal = document.getElementById('viewModal'), modalBody = document.getElementById('modalBody');
+    function openInteract(item) {
+      item.visited = true; modalBody.innerHTML = '';
+      if (item.type === 'photo') {
+        chime(660, 0.45);
+        const img = document.createElement('img'); img.src = item.src; img.className = 'w-full max-h-[64vh] object-contain bg-black';
+        const cap = document.createElement('div'); cap.className = 'p-5 text-center space-y-1.5';
+        cap.innerHTML = `<p class="text-[10px] uppercase tracking-[0.26em] text-pink-200 font-bold">Blossom Memory #${item.index + 1}</p><p class="text-sm text-pink-50/85">Hanging beneath the falling sakura petals.</p>`;
+        if (meta.galleryLink) {
+          const a = document.createElement('a'); a.href = meta.galleryLink; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'inline-block mt-1 text-[11px] text-pink-200 underline'; a.textContent = 'Open Full Album ↗';
+          cap.appendChild(a);
+        }
+        modalBody.append(img, cap);
+      } else if (item.type === 'letter') {
+        chime(710, 0.48);
+        const wrap = document.createElement('div'); wrap.className = 'love-paper p-8 sm:p-10 text-[#3c1528] space-y-4';
+        const h = document.createElement('p'); h.className = 'text-[10px] uppercase tracking-[0.3em] text-rose-700/80 font-bold'; h.textContent = `Love Letter #${item.index + 1}`;
+        const p = document.createElement('p'); p.className = 'font-hand text-xl sm:text-2xl leading-relaxed text-[#4a1230]'; p.textContent = item.text;
+        const sig = document.createElement('p'); sig.className = 'font-rom italic text-lg text-[#9f1239] pt-3 border-t border-rose-400/30'; sig.textContent = `Yours Always, ${meta.sender}`;
+        wrap.append(h, p, sig); modalBody.appendChild(wrap);
+      } else if (item.type === 'gift') {
+        heartUnlocked = true; celebrateTimer = 3.2; chime(880, 0.72);
+        if (window.confetti) confetti({ particleCount: 160, spread: 95, origin: { y: 0.55 }, colors: ['#f43f5e', '#fbcfe8', '#fda4af', '#fde68a', '#ffffff'] });
+        const img = document.createElement('img'); img.src = giftImg; img.className = 'w-full max-h-[52vh] object-contain bg-black p-4';
+        const cap = document.createElement('div'); cap.className = 'p-6 text-center space-y-2';
+        const t = document.createElement('h3'); t.className = 'font-rom italic text-3xl font-bold text-pink-200'; t.textContent = `Happy Valentine's, ${meta.name}!`;
+        const p = document.createElement('p'); p.className = 'font-hand text-lg text-pink-50/90'; p.textContent = meta.promise;
+        cap.append(t, p); modalBody.append(img, cap);
+      }
+      updateHUD(); viewModal.classList.remove('hidden'); viewModal.classList.add('flex');
+    }
+    function closeModal() { viewModal.classList.add('hidden'); viewModal.classList.remove('flex'); }
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    viewModal.addEventListener('click', (e) => { if (e.target === viewModal) closeModal(); });
+
+    const interactPrompt = document.getElementById('interactPrompt');
+    const interactIcon = document.getElementById('interactIcon'), interactText = document.getElementById('interactText');
+    let currentTarget = null;
+    document.getElementById('interactBtn').addEventListener('click', () => { if (currentTarget) openInteract(currentTarget); });
+
+    const bgMusic = document.getElementById('bg-music'), musicLabel = document.getElementById('musicLabel'), musicBtn = document.getElementById('musicBtn');
+    document.getElementById('startWalkBtn').addEventListener('click', () => {
+      document.getElementById('introOverlay').classList.add('started'); chime(587.33, 0.7);
+      if (bgMusic) bgMusic.play().then(() => { if (musicLabel) musicLabel.textContent = '❚❚ Pause'; }).catch(() => {});
+    });
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicLabel.textContent = '❚❚ Pause'; }).catch(() => {});
+        else { bgMusic.pause(); musicLabel.textContent = '♪ Play Music'; }
+      });
+    }
+
+    const mm = document.getElementById('minimap'), mCtx = mm.getContext('2d');
+    function drawMinimap() {
+      mCtx.clearRect(0, 0, 96, 108);
+      const mx = (x) => (x / 12) * 38 + 48, mz = (z) => ((z + 23) / 40) * 94 + 7;
+      mCtx.fillStyle = 'rgba(92,155,212,0.3)'; mCtx.fillRect(4, mz(-10.5), 88, mz(3.5) - mz(-10.5));
+      mCtx.fillStyle = 'rgba(91,158,102,0.5)'; mCtx.beginPath(); mCtx.ellipse(48, mz(10.5), 32, 16, 0, 0, Math.PI * 2); mCtx.fill();
+      mCtx.beginPath(); mCtx.ellipse(48, mz(-16.8), 28, 17, 0, 0, Math.PI * 2); mCtx.fill();
+      mCtx.fillStyle = 'rgba(190,18,60,0.8)'; mCtx.fillRect(mx(-2.1), mz(-10.5), 13, mz(3.5) - mz(-10.5));
+      interactables.forEach(it => {
+        if (guideTarget && it.id === guideTarget.id) {
+          mCtx.beginPath(); mCtx.arc(mx(it.rawX), mz(it.rawZ), 6.2, 0, Math.PI * 2); mCtx.strokeStyle = '#fde047'; mCtx.lineWidth = 1.5; mCtx.stroke();
+        }
+        mCtx.beginPath(); mCtx.arc(mx(it.rawX), mz(it.rawZ), it.type === 'gift' ? 4.4 : 3, 0, Math.PI * 2);
+        mCtx.fillStyle = it.visited ? '#34d399' : (it.type === 'gift' ? '#fb7185' : (it.type === 'letter' ? '#fde68a' : '#fbcfe8')); mCtx.fill();
+      });
+      mCtx.beginPath(); mCtx.arc(mx(sender.position.x), mz(sender.position.z), 3.4, 0, Math.PI * 2); mCtx.fillStyle = '#f0abfc'; mCtx.fill();
+      mCtx.beginPath(); mCtx.arc(mx(receiver.position.x), mz(receiver.position.z), 4.0, 0, Math.PI * 2); mCtx.fillStyle = '#f472b6'; mCtx.fill();
+    }
+
+    // ── Zero-Alloc Render Loop ──
+    const _camTarget = new THREE.Vector3();
+    const clock = new THREE.Clock(); let walkPhase = 0, lastMapTick = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+      if (keys['KeyQ'] || keys['PAD_tl']) yaw += dt * 1.9;
+      if ((keys['KeyE'] && !currentTarget) || keys['PAD_tr']) yaw -= dt * 1.9;
+      let fwd = 0, strafe = 0;
+      if (keys['KeyW'] || keys['ArrowUp'] || keys['PAD_f']) fwd += 1;
+      if (keys['KeyS'] || keys['ArrowDown'] || keys['PAD_b']) fwd -= 1;
+      if (keys['KeyA'] || keys['ArrowLeft'] || keys['PAD_l']) strafe -= 1;
+      if (keys['KeyD'] || keys['ArrowRight'] || keys['PAD_r']) strafe += 1;
+
+      const moving = (fwd !== 0 || strafe !== 0) && viewModal.classList.contains('hidden');
+      if (moving) {
+        const sp = 5.3 * dt, len = Math.hypot(fwd, strafe); fwd /= len; strafe /= len;
+        const dx = (-Math.sin(yaw) * fwd + Math.cos(yaw) * strafe) * sp;
+        const dz = (-Math.cos(yaw) * fwd - Math.sin(yaw) * strafe) * sp;
+        let nx = receiver.position.x + dx, nz = receiver.position.z + dz;
+        if (nz > 15.8) nz = 15.8; if (nz < -22.2) nz = -22.2;
+        if (nz <= 3.6 && nz >= -10.6) nx = Math.max(-1.65, Math.min(1.65, nx));
+        else if (nz > 3.6) nx = Math.max(-9.5, Math.min(9.5, nx));
+        else nx = Math.max(-8.2, Math.min(8.2, nx));
+        receiver.position.x = nx; receiver.position.z = nz;
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i], ox = nx - c.x, oz = nz - c.z, d = Math.hypot(ox, oz);
+          if (d < c.r && d > 0.001) { receiver.position.x = c.x + (ox / d) * c.r; receiver.position.z = c.z + (oz / d) * c.r; }
+        }
+        receiver.rotation.y = Math.atan2(dx, dz);
+        walkPhase += dt * 9.8; const sw = Math.sin(walkPhase);
+        receiver.userData.legL.rotation.x = sw * 0.54; receiver.userData.legR.rotation.x = -sw * 0.54;
+        receiver.userData.armL.rotation.x = -sw * 0.42; receiver.userData.armR.rotation.x = sw * 0.42;
+      } else {
+        receiver.userData.legL.rotation.x *= 0.8; receiver.userData.legR.rotation.x *= 0.8;
+        receiver.userData.armL.rotation.x *= 0.8; receiver.userData.armR.rotation.x *= 0.8;
+        if (frontSelfieCam) receiver.rotation.y = yaw + Math.PI;
+      }
+      receiver.position.y = bridgeHeight(receiver.position.z);
+
+      const tx = receiver.position.x + Math.cos(yaw) * 1.15;
+      const tz = receiver.position.z - Math.sin(yaw) * 1.15 + 0.12;
+      const sdx = tx - sender.position.x, sdz = tz - sender.position.z, sd = Math.hypot(sdx, sdz);
+      if (sd > 0.12) {
+        sender.position.x += sdx * dt * 4; sender.position.z += sdz * dt * 4;
+        sender.rotation.y = Math.atan2(sdx, sdz);
+        const ssw = Math.sin(walkPhase + 0.7);
+        sender.userData.legL.rotation.x = ssw * 0.42; sender.userData.legR.rotation.x = -ssw * 0.42;
+        sender.userData.armL.rotation.x = -ssw * 0.3; sender.userData.armR.rotation.x = ssw * 0.3;
+      } else {
+        sender.userData.legL.rotation.x *= 0.8; sender.userData.legR.rotation.x *= 0.8;
+        sender.userData.armL.rotation.x *= 0.8; sender.userData.armR.rotation.x *= 0.8;
+        if (frontSelfieCam) sender.rotation.y = yaw + Math.PI;
+      }
+      sender.position.y = bridgeHeight(sender.position.z);
+
+      if (celebrateTimer > 0) celebrateTimer -= dt;
+      const jump = celebrateTimer > 0 ? Math.abs(Math.sin(t * 9.5)) * 0.3 : 0;
+      receiver.position.y += jump; sender.position.y += jump;
+      hBalloons.forEach(h => { h.position.y = h.userData.baseY + Math.sin(t * 1.4 + h.userData.phase) * 0.35; });
+      [receiver, sender].forEach((ch, idx) => {
+        const b = Math.sin(t * 2.3 + idx) * 0.018;
+        ch.userData.torsoGroup.position.y = 0.92 + b; ch.userData.headGroup.position.y = 1.68 + b;
+      });
+
+      const midX = (receiver.position.x + sender.position.x) * 0.5;
+      const midY = (receiver.position.y + sender.position.y) * 0.5;
+      const midZ = (receiver.position.z + sender.position.z) * 0.5;
+      const sign = frontSelfieCam ? -1 : 1, dist = frontSelfieCam ? 3.5 : 5.0, camY = midY + (frontSelfieCam ? 2.0 : 2.85);
+      _camTarget.set(midX + Math.sin(yaw) * dist * sign, camY, midZ + Math.cos(yaw) * dist * sign);
+      camera.position.lerp(_camTarget, 0.12);
+      const look = frontSelfieCam ? 0 : 1.5;
+      camera.lookAt(midX - Math.sin(yaw) * look, midY + (frontSelfieCam ? 1.55 : 1.6), midZ - Math.cos(yaw) * look);
+
+      // Animate falling petals, lotus lanterns & crystal heart
+      petalPool.forEach(p => {
+        p.position.y -= p.userData.vy * dt * (heartUnlocked ? 1.5 : 1);
+        p.position.x += Math.sin(t * 1.4 + p.userData.vx * 5) * dt * 0.7;
+        p.rotation.x += dt * p.userData.spin; p.rotation.z += dt * 1.2;
+        if (p.position.y < -0.2) { p.position.y = 9.5 + Math.random() * 2; p.position.x = (Math.random() - 0.5) * 30; }
+      });
+      lotusPool.forEach(l => { l.position.x = l.userData.baseX + Math.sin(t * 0.5 + l.userData.phase) * 0.45; });
+      letterMeshes.forEach(l => { l.mesh.position.y = l.baseY + Math.sin(t * 2 + l.phase) * 0.14; l.mesh.rotation.y += dt * 0.85; });
+      crystalHeart.rotation.y += dt * (heartUnlocked ? 1.8 : 0.85);
+      crystalHeart.position.y = 1.85 + Math.sin(t * 2.2) * 0.14;
+
+      if (guideTarget) {
+        guideBeacon.visible = true;
+        guideBeacon.position.set(guideTarget.rawX, (guideTarget.type === 'gift' ? 3.55 : guideTarget.type === 'photo' ? 3.45 : 2.35) + Math.sin(t * 3.4) * 0.15, guideTarget.rawZ);
+        guideBeacon.rotation.y += dt * 2.2;
+      } else guideBeacon.visible = false;
+
+      let nearest = null, bestD = 3.5;
+      interactables.forEach(it => {
+        const d = Math.hypot(receiver.position.x - it.x, receiver.position.z - it.z);
+        if (d < bestD) { bestD = d; nearest = it; }
+      });
+      currentTarget = nearest;
+      if (nearest && viewModal.classList.contains('hidden')) {
+        interactIcon.textContent = nearest.icon; interactText.textContent = nearest.label;
+        interactPrompt.classList.remove('hidden');
+      } else interactPrompt.classList.add('hidden');
+
+      if (t - lastMapTick > 0.1) { drawMinimap(); lastMapTick = t; }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title }} — Happy Rose Day</title>
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 20%, #4c0f24, #1b060e 70%); color: #fff5f7; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+    .font-lux { font-family: 'Cormorant Garamond', serif; }
+    .font-hand { font-family: 'Kalam', cursive; }
+    @keyframes petalFall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+    .petal { position: fixed; top: -10vh; pointer-events: none; animation: petalFall linear infinite; z-index: 1; }
+    .rose-card { background: linear-gradient(155deg, rgba(255,245,247,0.08), rgba(159,18,57,0.16)); backdrop-filter: blur(18px); border: 1px solid rgba(253,164,175,0.28); box-shadow: 0 24px 70px rgba(0,0,0,0.5); }
+    @keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .float-slow { animation: floatSlow 3.4s ease-in-out infinite; }
+    .note-paper { background: #fff9f5; color: #4c1125; box-shadow: 0 18px 40px rgba(0,0,0,0.28); }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-4 py-10 relative">
+  <div id="petals"></div>
+
+  <!-- Music Button -->
+  {% if music and 'spotify.com' in music %}
+    <div class="fixed top-4 right-4 z-40 rounded-xl overflow-hidden shadow-xl border border-rose-300/30 w-56"><iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media"></iframe></div>
+  {% else %}
+    <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+    <button id="musicBtn" type="button" class="fixed top-4 right-4 z-40 px-4 py-2 rounded-full bg-black/50 backdrop-blur-md border border-rose-300/35 text-[11px] font-bold uppercase tracking-widest text-rose-100">♪ Play</button>
+  {% endif %}
+
+  <main class="relative z-10 w-full max-w-xl space-y-6 text-center">
+    <p class="text-[11px] font-bold uppercase tracking-[0.42em] text-rose-300">7 February • Rose Day</p>
+    <h1 class="font-lux text-5xl sm:text-6xl font-bold italic text-transparent bg-clip-text bg-gradient-to-r from-rose-100 via-white to-amber-200 leading-tight">{{ title }}</h1>
+    <p class="text-sm text-rose-100/80">For <span class="font-bold text-amber-200">{{ name }}</span> • From <span class="font-bold text-rose-200">{{ sender_name | default('Someone Special') }}</span></p>
+
+    <!-- Interactive Rose Bouquet Unwrap -->
+    <section class="rose-card rounded-[2rem] p-6 sm:p-8 space-y-5">
+      <div id="bouquetStage" class="cursor-pointer select-none float-slow py-2">
+        <div id="roseEmoji" class="text-8xl sm:text-9xl drop-shadow-[0_14px_30px_rgba(244,63,94,0.45)] transition-transform duration-500">💐</div>
+        <p id="roseHint" class="mt-3 text-xs font-bold uppercase tracking-[0.26em] text-amber-200 animate-pulse">Tap bouquet to unwrap your rose 🌹</p>
+      </div>
+
+      <div id="unwrappedBox" class="hidden space-y-5">
+        <div class="mx-auto w-56 sm:w-64 bg-white p-3 pb-7 rounded-lg shadow-2xl -rotate-2">
+          <img src="{{ main_image }}" alt="Rose Day Memory" class="w-full aspect-square object-cover rounded">
+          <p class="font-hand text-rose-800 text-base mt-2.5">{{ name }} — my favorite rose 🌹</p>
+        </div>
+
+        <div class="note-paper rounded-2xl p-6 text-left space-y-3">
+          <p class="text-[10px] font-bold uppercase tracking-[0.28em] text-rose-500">Scented Note • {{ ny_date_stamp | default('07 FEB') }}</p>
+          <p id="noteText" class="font-hand text-xl sm:text-2xl leading-relaxed"></p>
+          <div class="flex items-center justify-between pt-3 border-t border-rose-200">
+            <span class="font-lux italic text-lg text-rose-800">— {{ sender_name | default('Your Love') }}</span>
+            <button id="nextNoteBtn" type="button" class="px-3.5 py-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-500 transition-colors">Next Note →</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-amber-300/10 border border-amber-200/30">
+          <p class="text-[10px] font-bold uppercase tracking-[0.26em] text-amber-200">Rose Promise</p>
+          <p class="font-hand text-lg text-rose-50 mt-1">{{ ny_promise | default('A fresh red rose for every smile you bring into my life.') }}</p>
+        </div>
+
+        <button id="giftBtn" type="button" class="px-7 py-3 rounded-full bg-gradient-to-r from-rose-400 via-pink-400 to-amber-300 text-[#2c0915] font-extrabold text-xs uppercase tracking-[0.2em] shadow-xl hover:scale-105 transition-transform">🎁 Open Rose Day Gift</button>
+      </div>
+    </section>
+
+    <div id="giftModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#240914] border border-rose-300/40 p-6 text-center space-y-4 relative">
+        <button id="closeGiftBtn" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
+        <img src="{{ gift_image }}" alt="Gift" class="w-full max-h-60 object-contain rounded-xl bg-black/40 p-3">
+        <h3 class="font-lux italic text-3xl text-amber-200">Happy Rose Day!</h3>
+        <p class="text-sm text-rose-100/85">May our bond always bloom like a velvet rose. 🌹</p>
+      </div>
+    </div>
+  </main>
+
+  <script type="application/json" id="msgs-data">{{ messages | tojson }}</script>
+  <script>
+    const raw = JSON.parse(document.getElementById('msgs-data').textContent || '[]');
+    const msgs = raw.length ? raw : [
+      "A single rose can be my garden, a single person like you can be my whole world. Happy Rose Day! 🌹",
+      "Every petal reminds me of the warmth, kindness, and beauty you carry effortlessly. 💗",
+      "Here is a bouquet that never fades — just like my fondness for you! ✨"
+    ];
+    let idx = 0, unwrapped = false;
+    const noteText = document.getElementById('noteText');
+    noteText.textContent = msgs[0];
+
+    const petWrap = document.getElementById('petals');
+    for (let i = 0; i < 16; i++) {
+      const p = document.createElement('span');
+      p.className = 'petal text-xl';
+      p.textContent = i % 3 === 0 ? '🌹' : '🌸';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.animationDuration = (7 + Math.random() * 6) + 's';
+      p.style.animationDelay = (-Math.random() * 10) + 's';
+      petWrap.appendChild(p);
+    }
+
+    const bgMusic = document.getElementById('bg-music'), musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+        else { bgMusic.pause(); musicBtn.textContent = '♪ Play'; }
+      });
+    }
+
+    document.getElementById('bouquetStage').addEventListener('click', () => {
+      if (unwrapped) return;
+      unwrapped = true;
+      document.getElementById('roseEmoji').textContent = '🌹';
+      document.getElementById('roseEmoji').style.transform = 'scale(1.12)';
+      document.getElementById('roseHint').textContent = 'Freshly bloomed for you! 💗';
+      document.getElementById('unwrappedBox').classList.remove('hidden');
+      if (window.confetti) confetti({ particleCount: 110, spread: 80, colors: ['#fb7185', '#f43f5e', '#fde68a', '#ffffff'] });
+      if (bgMusic && bgMusic.paused) bgMusic.play().then(() => { if (musicBtn) musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+    });
+
+    document.getElementById('nextNoteBtn').addEventListener('click', () => {
+      idx = (idx + 1) % msgs.length;
+      noteText.textContent = msgs[idx];
+    });
+    const giftModal = document.getElementById('giftModal');
+    document.getElementById('giftBtn').addEventListener('click', () => { giftModal.classList.remove('hidden'); giftModal.classList.add('flex'); if (window.confetti) confetti({ particleCount: 90, spread: 70 }); });
+    document.getElementById('closeGiftBtn').addEventListener('click', () => { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); });
+    giftModal.addEventListener('click', (e) => { if (e.target === giftModal) { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); } });
+  </script>
+</body>
+</html>

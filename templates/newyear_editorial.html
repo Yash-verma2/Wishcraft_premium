@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} — 3D Pop-Up Rose Bouquet Card 2027</title>
+
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16x16.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;0,6..96,800;1,6..96,400&family=Kalam:wght@300;400;700&family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; font-family: 'Plus Jakarta Sans', sans-serif; color: #2c1e18; overflow-x: hidden; }
+    body {
+      background:
+        radial-gradient(ellipse 75% 60% at 50% 36%, rgba(255, 252, 245, 0.94), transparent 70%),
+        linear-gradient(155deg, #f2e8d9 0%, #e1d2bc 55%, #d2bfa4 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 12px 96px;
+    }
+
+    .font-hand { font-family: 'Kalam', cursive; }
+    .font-script { font-family: 'Pinyon Script', cursive; }
+    .font-ed { font-family: 'Bodoni Moda', serif; }
+
+    .cotton-paper { background-color: #fbf7ef; }
+    .lined-paper {
+      background-color: #fcf8f0;
+      background-image: linear-gradient(to bottom, rgba(168, 28, 44, 0.085) 1px, transparent 1px);
+      background-size: 100% 29px;
+    }
+
+    .trifold-stage {
+      perspective: 2400px; position: relative; z-index: 10;
+      width: 100%; max-width: 960px; min-height: 540px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .trifold {
+      position: relative; width: 280px; height: 430px;
+      transform-style: preserve-3d;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotateX(6deg) rotateY(-8deg);
+    }
+    .trifold.stage-1, .trifold.stage-2 { transform: translateY(36px) rotateX(10deg) rotateY(0deg); }
+
+    .panel-center {
+      position: absolute; inset: 0; border-radius: 6px;
+      box-shadow: 0 2px 0 #e6dac6, 0 4px 0 #d5c5ab, 0 26px 60px rgba(68, 42, 22, 0.3);
+      border: 1px solid rgba(168, 28, 44, 0.18); z-index: 1;
+    }
+
+    .wing-left {
+      position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d;
+      transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1); z-index: 4; cursor: pointer;
+    }
+    .trifold.stage-2 .wing-left { transform: rotateY(-165deg); }
+
+    .wing-right {
+      position: absolute; inset: 0; transform-origin: right center; transform-style: preserve-3d;
+      transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1); z-index: 5; cursor: pointer;
+    }
+    .trifold.stage-1 .wing-right, .trifold.stage-2 .wing-right { transform: rotateY(165deg); }
+
+    .wing-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 6px; overflow: hidden; border: 1px solid rgba(138, 107, 72, 0.25);
+    }
+    .wing-back { transform: rotateY(180deg); }
+
+    /* ══ 3D POP-UP PAPER ROSE BOUQUET & FLORAL ARCH! ══ */
+    .rose-popup {
+      position: absolute; left: 50%; top: 0;
+      transform-style: preserve-3d; pointer-events: none; z-index: 12;
+    }
+    .rose-hoop {
+      position: absolute; left: -120px; top: -145px;
+      width: 240px; height: 155px;
+      border-radius: 130px 130px 12px 12px;
+      border: 4px solid #c99d4a;
+      background: linear-gradient(160deg, rgba(255,248,238,0.96), rgba(244,225,220,0.94));
+      box-shadow: 0 18px 36px rgba(92,28,36,0.28);
+      transform-origin: bottom center;
+      transform: rotateX(-90deg) translateZ(16px) scale(0.2);
+      opacity: 0;
+      transition: transform 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s, opacity 0.45s ease 0.18s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .trifold.stage-2 .rose-hoop {
+      opacity: 1;
+      transform: rotateX(-12deg) translateZ(26px) scale(1);
+    }
+    .bouquet {
+      position: absolute; left: -115px; top: -90px;
+      width: 230px; display: flex; align-items: flex-end; justify-content: center; gap: 6px;
+      transform-origin: bottom center;
+      transform: translateY(40px) translateZ(65px) scale(0.1);
+      opacity: 0;
+      transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s, opacity 0.45s ease 0.35s;
+      filter: drop-shadow(0 12px 18px rgba(92,16,26,0.35));
+    }
+    .trifold.stage-2 .bouquet {
+      opacity: 1;
+      transform: translateY(-20px) translateZ(72px) scale(1);
+    }
+    .bouquet .petal-bob { animation: pBob 2.6s ease-in-out infinite; }
+    @keyframes pBob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+
+    /* Drifting rose petals */
+    .rose-petal {
+      position: fixed; top: -30px; pointer-events: none; z-index: 6; font-size: 20px;
+      animation: fallPetal linear forwards;
+    }
+    @keyframes fallPetal {
+      0% { transform: translate(0, 0) rotate(0deg); opacity: 0.95; }
+      100% { transform: translate(var(--drift), 110vh) rotate(360deg); opacity: 0; }
+    }
+
+    .crimson-seal {
+      background: radial-gradient(circle at 32% 28%, #dc3e50, #9b1625 65%, #5c0b14 100%);
+      box-shadow: 0 8px 18px rgba(92, 11, 20, 0.45), inset 0 2px 4px rgba(255, 210, 210, 0.4);
+    }
+
+    @media (max-width: 860px) {
+      .trifold-stage { min-height: 390px; }
+      .trifold.stage-1 { transform: translateY(20px) scale(0.55) translateX(-115px); }
+      .trifold.stage-2 { transform: translateY(34px) scale(0.42); }
+    }
+    @media (max-width: 480px) {
+      .trifold.stage-2 { transform: translateY(32px) scale(0.36); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="relative z-20 text-center mb-3 space-y-1">
+    <p class="text-[10px] uppercase tracking-[0.4em] text-[#8a2335] font-bold">3D Pop-Up Rose Bouquet Card • 2027</p>
+    <p id="stageHint" class="text-xs text-[#6d5848]">Break the crimson wax seal to bloom the 3D rose bouquet inside 🌹</p>
+  </div>
+
+  <!-- 3D Tri-Fold Pop-Up Card -->
+  <div class="trifold-stage">
+    <div id="trifold" class="trifold">
+
+      <!-- 3D POP-UP ROSE BOUQUET & FLORAL ARCH -->
+      <div class="rose-popup">
+        <div class="rose-hoop">
+          <span class="text-[9px] uppercase tracking-[0.34em] text-[#a81c2c] font-bold">Happy New Year</span>
+          <span class="font-ed italic text-4xl font-bold text-[#a81c2c] leading-none">{{ ny_year | default('2027') }}</span>
+          <span class="font-script text-xl text-[#4a2b20]">{{ ('From ' ~ sender_name) if sender_name else 'With love' }}</span>
+        </div>
+        <div class="bouquet">
+          <span class="text-4xl petal-bob" style="animation-delay:0s">🌷</span>
+          <span class="text-5xl petal-bob" style="animation-delay:0.25s">🌹</span>
+          <span class="text-6xl petal-bob" style="animation-delay:0.1s">💐</span>
+          <span class="text-5xl petal-bob" style="animation-delay:0.4s">🌹</span>
+          <span class="text-4xl petal-bob" style="animation-delay:0.2s">🌸</span>
+        </div>
+      </div>
+
+      <!-- CENTER PANEL -->
+      <div class="panel-center lined-paper p-6 flex flex-col justify-between">
+        <div class="text-center border-b border-[#a81c2c]/20 pb-2">
+          <p class="text-[9px] uppercase tracking-[0.28em] text-[#8a6b48] font-bold">Happy New Year 2027</p>
+          <p class="font-script text-3xl text-[#a81c2c] leading-none mt-0.5">Dear {{ name }},</p>
+        </div>
+        <div class="my-auto py-2 text-center">
+          <p id="shayariLabel" class="text-[9px] uppercase tracking-[0.24em] text-[#8a6b48] font-bold mb-2">New Year Shayari</p>
+          <p id="shayariBody" class="font-hand text-[15px] leading-[1.6] text-[#401b1b] whitespace-pre-line min-h-[115px]"></p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-[#a81c2c]/20">
+          <button type="button" id="prevS" class="w-7 h-7 rounded-full border border-[#a81c2c]/30 text-[#a81c2c] hover:bg-[#a81c2c] hover:text-white text-xs transition-colors">←</button>
+          <span id="sCount" class="text-[10px] font-bold uppercase tracking-widest text-[#8a6b48]">1 / 3</span>
+          <button type="button" id="nextS" class="w-7 h-7 rounded-full border border-[#a81c2c]/30 text-[#a81c2c] hover:bg-[#a81c2c] hover:text-white text-xs transition-colors">→</button>
+        </div>
+      </div>
+
+      <!-- LEFT WING -->
+      <div class="wing-left" id="leftWing">
+        <div class="wing-face cotton-paper flex flex-col items-center justify-between p-6 text-center">
+          <span class="text-[#a81c2c] text-xs tracking-[0.4em]">❀ · ❀ · ❀</span>
+          <div>
+            <p class="font-ed italic text-4xl font-bold text-[#a81c2c]">2027</p>
+            <div class="w-12 h-px bg-[#8a6b48]/40 mx-auto my-3"></div>
+            <p class="font-script text-3xl text-[#2c1e18] leading-tight">Memories &amp;<br>Roses</p>
+            <p class="text-[10px] uppercase tracking-[0.24em] text-[#8a6b48] mt-3">Tap to bloom full card ←</p>
+          </div>
+          <span class="text-[9px] uppercase tracking-[0.3em] text-[#8a6b48]/70">WishCraft Press</span>
+        </div>
+        <div class="wing-face wing-back cotton-paper p-5 flex flex-col justify-between text-center">
+          <p class="text-[9px] uppercase tracking-[0.28em] text-[#8a6b48] font-bold">{{ title }}</p>
+          <div class="mx-auto w-[210px] h-[235px] bg-white p-2 pb-6 border border-[#8a6b48]/30 shadow-lg -rotate-1">
+            <img id="triPhoto" src="{{ main_image }}" alt="{{ name }}" class="w-full h-full object-cover">
+            <p class="font-hand text-xs text-[#6d4d3a] mt-1">Forever cherished 🌹</p>
+          </div>
+          <div class="space-y-1.5">
+            <div id="triThumbs" class="flex items-center justify-center gap-1.5"></div>
+            {% if gallery_link %}
+            <a href="{{ gallery_link }}" target="_blank" rel="noopener" class="block text-[9px] uppercase tracking-[0.24em] font-bold text-[#a81c2c] hover:underline">Full Album ↗</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT WING -->
+      <div class="wing-right" id="rightWing">
+        <div class="wing-face cotton-paper p-6 flex flex-col items-center justify-between text-center"
+          style="box-shadow: inset 0 0 0 8px #fbf7ef, inset 0 0 0 9.5px rgba(168,28,44,0.38), 14px 24px 48px rgba(68,42,22,0.32);">
+          <div class="w-full flex justify-between text-[9px] uppercase tracking-[0.26em] text-[#8a6b48]"><span>{{ ny_date_stamp | default('01 JAN 2027') }}</span><span>{{ ny_relation | default('Best Friend') }}</span></div>
+          <div class="space-y-2">
+            <div class="text-4xl">🌹</div>
+            <p class="text-[9px] uppercase tracking-[0.34em] text-[#a81c2c] font-bold">Season's Greetings</p>
+            <h1 class="font-ed italic text-4xl font-bold text-[#1f1612] leading-tight">Happy<br>New Year</h1>
+            <p class="font-ed text-2xl text-[#a81c2c] font-bold tracking-[0.14em]">{{ ny_year | default('2027') }}</p>
+            <p class="font-hand text-base text-[#5a4134]">For {{ name }}</p>
+          </div>
+          <div class="flex flex-col items-center gap-1.5">
+            <div class="crimson-seal w-12 h-12 rounded-full flex items-center justify-center text-[#fbf7ef] font-ed italic text-xs font-bold border-2 border-[#e2c69c]">2027</div>
+            <span class="text-[9px] uppercase tracking-[0.28em] text-[#8a6b48]">Break Seal &amp; Open</span>
+          </div>
+        </div>
+
+        <div class="wing-face wing-back cotton-paper p-5 flex flex-col items-center justify-between text-center">
+          <div>
+            <p class="text-[9px] uppercase tracking-[0.28em] text-[#a81c2c] font-bold">Tucked Inside</p>
+            <p class="font-script text-3xl text-[#2c1e18] leading-none mt-1">Gift &amp; Promise</p>
+          </div>
+          <button type="button" id="triGiftBtn" class="relative w-40 h-40 rounded-lg overflow-hidden border-2 border-[#a81c2c]/35 bg-[#ede5d8] shadow-xl p-1">
+            <img src="{{ gift_image }}" alt="Gift" class="w-full h-full object-cover rounded">
+            <div id="triGiftCover" class="absolute inset-0 bg-[#ede3d2] flex flex-col items-center justify-center transition-opacity duration-500">
+              <div class="crimson-seal w-11 h-11 rounded-full flex items-center justify-center text-white text-base">🎁</div>
+              <span class="text-[8px] uppercase tracking-[0.22em] text-[#8a6b48] font-bold mt-2">Tap to unwrap</span>
+            </div>
+          </button>
+          <div class="w-full px-2 py-2 rounded-lg bg-[#f3eadc] border border-dashed border-[#a81c2c]/35 text-[10px] font-hand text-[#6d3838]">
+            {{ ny_promise | default('One free coffee & endless laughs in 2027 ☕') }}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="relative z-20 flex flex-wrap items-center justify-center gap-3 mt-6">
+    <button id="stepCardBtn" type="button"
+      class="px-6 py-2.5 rounded-full bg-[#a81c2c] text-[#fbf7ef] text-xs font-bold uppercase tracking-[0.2em] shadow-lg hover:bg-[#871422] transition-colors active:scale-95">
+      Break Seal &amp; Open
+    </button>
+    <button id="petalBtn" type="button"
+      class="px-5 py-2.5 rounded-full border border-[#a81c2c]/35 bg-white/70 text-[#6e1a2a] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-white transition-colors">
+      🌹 Rose Shower
+    </button>
+    <button id="closeAllBtn" type="button"
+      class="px-4 py-2.5 rounded-full border border-[#8a6b48]/40 bg-white/50 text-[#402c22] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white transition-colors">
+      Fold
+    </button>
+  </div>
+
+  <!-- Music -->
+  <div class="fixed bottom-4 right-4 z-40">
+    {% if music and 'spotify.com' in music %}
+      <div class="rounded-2xl p-1 bg-white/80 backdrop-blur-xl border border-[#8a6b48]/30 w-60 shadow-xl overflow-hidden">
+        <iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media" class="rounded-xl"></iframe>
+      </div>
+    {% else %}
+      <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+      <button id="musicBtn" type="button" class="px-4 py-2.5 rounded-full bg-[#2c1e18]/92 text-[#fbf7ef] text-[10px] font-bold uppercase tracking-[0.2em] shadow-xl">
+        <span id="musicLabel">♪ Play Music</span>
+      </button>
+    {% endif %}
+  </div>
+
+  <script type="application/json" id="messages-data">{{ messages | tojson }}</script>
+  <script type="application/json" id="gallery-data">{{ gallery_images | tojson }}</script>
+  <script type="application/json" id="main-image-data">{{ main_image | tojson }}</script>
+
+  <script>
+    const userMsgs = JSON.parse(document.getElementById('messages-data').textContent || '[]');
+    const defaults = [
+      "Naya saal aaya hai bankar ujala,\nKhul jaaye aapki kismat ka taala,\nHamesha rahe meherbaan uparwala,\nMubarak ho aapko 2027 aane wala! 🌹",
+      "Har saal kuch naya sikhakar jaata hai,\nShukriya mere yaar is khoobsurat dosti ke liye,\nNaye saal mein bhi hum yun hi muskurayenge! ✨",
+      "Phoolon ki tarah mehekti rahe zindagi tumhari,\nHar subah ho roshan, har shaam pyari! Happy 2027! 💛"
+    ];
+    const shayaris = userMsgs.length ? [...userMsgs, ...defaults] : defaults;
+    const gallery = JSON.parse(document.getElementById('gallery-data').textContent || '[]');
+    const mainImg = JSON.parse(document.getElementById('main-image-data').textContent || '""');
+    const photos = gallery.length ? gallery : [mainImg];
+
+    const trifold = document.getElementById('trifold');
+    const stepBtn = document.getElementById('stepCardBtn');
+    const stageHint = document.getElementById('stageHint');
+    const bgMusic = document.getElementById('bg-music');
+    const musicLabel = document.getElementById('musicLabel');
+    let stage = 0;
+
+    function dropPetals(n = 14) {
+      const icons = ['🌹', '🌸', '🌺', '✨'];
+      for (let i = 0; i < n; i++) {
+        setTimeout(() => {
+          const p = document.createElement('span');
+          p.className = 'rose-petal';
+          p.textContent = icons[i % icons.length];
+          p.style.left = `${Math.random() * 94 + 3}vw`;
+          p.style.setProperty('--drift', `${(Math.random() - 0.5) * 140}px`);
+          p.style.animationDuration = `${Math.random() * 3 + 4}s`;
+          document.body.appendChild(p);
+          setTimeout(() => p.remove(), 8000);
+        }, i * 110);
+      }
+    }
+
+    function updateStage(n) {
+      stage = n;
+      trifold.classList.remove('stage-1', 'stage-2');
+      if (stage === 1) trifold.classList.add('stage-1');
+      if (stage === 2) {
+        trifold.classList.add('stage-2');
+        dropPetals(18);
+        if (window.confetti) confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 }, colors: ['#a81c2c', '#e2c69c', '#fff7e8', '#f472b6'] });
+      }
+      stepBtn.textContent = stage === 0 ? 'Break Seal & Open' : (stage === 1 ? 'Bloom 3D Bouquet →' : 'Fully Open ✓');
+      stageHint.textContent = stage === 0 ? 'Break the crimson wax seal to bloom the 3D rose bouquet inside 🌹' : (stage === 1 ? 'One more tap — watch the 3D rose bouquet pop up!' : 'Happy New Year 2027! Turn the Shayari pages & unwrap your gift');
+      if (stage > 0 && bgMusic && bgMusic.paused) bgMusic.play().then(() => { if (musicLabel) musicLabel.textContent = '❚❚ Pause Music'; }).catch(() => {});
+    }
+
+    document.getElementById('rightWing').addEventListener('click', () => updateStage(stage === 0 ? 1 : 2));
+    document.getElementById('leftWing').addEventListener('click', () => updateStage(2));
+    stepBtn.addEventListener('click', () => updateStage(stage < 2 ? stage + 1 : 0));
+    document.getElementById('closeAllBtn').addEventListener('click', () => updateStage(0));
+    document.getElementById('petalBtn').addEventListener('click', () => dropPetals(20));
+
+    // Typewriter Shayari
+    let sIdx = 0, tw = null;
+    const bodyEl = document.getElementById('shayariBody');
+    const lblEl = document.getElementById('shayariLabel');
+    const cntEl = document.getElementById('sCount');
+    function showS() {
+      clearInterval(tw);
+      const full = shayaris[sIdx];
+      lblEl.textContent = sIdx < userMsgs.length ? `Personal Wish ${sIdx + 1}` : 'New Year Shayari';
+      cntEl.textContent = `${sIdx + 1} / ${shayaris.length}`;
+      bodyEl.textContent = '';
+      let p = 0;
+      tw = setInterval(() => { bodyEl.textContent = full.slice(0, ++p); if (p >= full.length) clearInterval(tw); }, 22);
+    }
+    document.getElementById('prevS').addEventListener('click', (e) => { e.stopPropagation(); sIdx = (sIdx - 1 + shayaris.length) % shayaris.length; showS(); });
+    document.getElementById('nextS').addEventListener('click', (e) => { e.stopPropagation(); sIdx = (sIdx + 1) % shayaris.length; showS(); });
+    showS();
+
+    // Photos
+    const triThumbs = document.getElementById('triThumbs');
+    const triPhoto = document.getElementById('triPhoto');
+    photos.slice(0, 4).forEach((src) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'w-9 h-10 p-0.5 bg-white border border-[#8a6b48]/30 shadow hover:scale-110 transition-transform';
+      const im = document.createElement('img');
+      im.src = src; im.alt = 'Photo'; im.className = 'w-full h-full object-cover';
+      b.appendChild(im);
+      b.addEventListener('click', (e) => { e.stopPropagation(); triPhoto.src = src; });
+      triThumbs.appendChild(b);
+    });
+
+    // Gift
+    let gOpen = false;
+    document.getElementById('triGiftBtn').addEventListener('click', (e) => {
+      e.stopPropagation(); gOpen = !gOpen;
+      document.getElementById('triGiftCover').style.opacity = gOpen ? '0' : '1';
+      if (gOpen) dropPetals(12);
+    });
+
+    // Music
+    const musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicLabel.textContent = '❚❚ Pause Music'; }).catch(() => {});
+        else { bgMusic.pause(); musicLabel.textContent = '♪ Play Music'; }
+      });
+    }
+  </script>
+</body>
+</html>

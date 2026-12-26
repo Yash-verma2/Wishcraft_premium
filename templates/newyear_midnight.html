@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} — Royal Velvet 3D Pop-Up Card 2027</title>
+
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16x16.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Kalam:wght@300;400;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #f6ecd1; overflow-x: hidden;
+    }
+    body {
+      background:
+        radial-gradient(ellipse 75% 58% at 50% 42%, rgba(212, 175, 55, 0.16), transparent 65%),
+        radial-gradient(circle at 18% 18%, rgba(140, 36, 62, 0.22), transparent 46%),
+        repeating-linear-gradient(92deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 18px),
+        linear-gradient(145deg, #1b120e 0%, #120c0a 50%, #070505 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 12px 96px;
+    }
+
+    .font-hand { font-family: 'Kalam', cursive; }
+    .font-script { font-family: 'Pinyon Script', cursive; }
+    .font-serif-ed { font-family: 'Playfair Display', serif; }
+    .font-crest { font-family: 'Cinzel', serif; }
+
+    .paper-grain {
+      background-color: #faf3e3;
+      background-image:
+        linear-gradient(to bottom, rgba(139, 108, 60, 0.045) 1px, transparent 1px),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.06'/%3E%3C/svg%3E");
+      background-size: 100% 29px, 160px 160px;
+    }
+    .gold-foil {
+      background: linear-gradient(125deg, #9d721a 0%, #f8e7a8 26%, #d4a63a 48%, #fff4ca 70%, #8f6514 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.65));
+      animation: foilShine 5s ease-in-out infinite alternate;
+    }
+    @keyframes foilShine { to { background-position: 100% center; } }
+
+    /* 3D Stage */
+    .card-stage {
+      perspective: 2200px;
+      width: 100%; max-width: 820px; min-height: 540px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; z-index: 10;
+    }
+
+    .book-card {
+      position: relative;
+      width: 340px; height: 470px;
+      transform-style: preserve-3d;
+      transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotateX(7deg) rotateY(-12deg);
+    }
+    .book-card.open {
+      transform: translateX(170px) translateY(38px) rotateX(12deg) rotateY(0deg);
+    }
+
+    /* Multi-layer stacked paper edge */
+    .card-base-right {
+      position: absolute; inset: 0;
+      border-radius: 6px 14px 14px 6px;
+      box-shadow:
+        1px 1px 0 #e6d8be, 2px 2px 0 #d9c7a7, 3px 3px 0 #e9dcc2, 4px 4px 0 #cbb590, 5px 5px 0 #e6d8be,
+        20px 30px 60px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(155, 118, 42, 0.4);
+      overflow: hidden; z-index: 1;
+    }
+
+    /* Hinged front cover */
+    .card-cover-leaf {
+      position: absolute; inset: 0;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer; z-index: 8;
+    }
+    .book-card.open .card-cover-leaf {
+      transform: rotateY(-166deg);
+    }
+
+    .leaf-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 6px 14px 14px 6px; overflow: hidden;
+    }
+    .leaf-front {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 224, 150, 0.16), transparent 52%),
+        linear-gradient(155deg, #31101f 0%, #190913 55%, #0e040a 100%);
+      border: 2px solid rgba(212, 175, 55, 0.62);
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.65), inset 0 0 0 8px #180a12, inset 0 0 0 9.5px rgba(243, 219, 138, 0.45), 14px 22px 46px rgba(0, 0, 0, 0.65);
+    }
+    .leaf-back {
+      transform: rotateY(180deg);
+      border-radius: 14px 6px 6px 14px;
+      box-shadow: inset -18px 0 34px rgba(72, 48, 16, 0.15), -10px 24px 52px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(155, 118, 42, 0.38);
+    }
+
+    /* ══ REAL MULTI-LAYER 3D POP-UP SCULPTURE (SPRINGS STRAIGHT OUT OF THE SPINE!) ══ */
+    .popup-burst {
+      position: absolute;
+      left: 0; top: 18px;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .pop-layer {
+      position: absolute;
+      left: -135px;
+      transform-origin: bottom center;
+      opacity: 0;
+      transition: transform 0.95s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+    }
+
+    /* Layer 1: Golden Art Deco Starburst Arch */
+    .pop-arch {
+      width: 270px; height: 155px; top: -118px;
+      background:
+        radial-gradient(circle at 50% 85%, #fff6cf 0%, #e7bd52 40%, #8f6315 100%);
+      border-radius: 140px 140px 12px 12px;
+      border: 3px solid #fff0b8;
+      box-shadow: 0 0 42px rgba(245, 212, 112, 0.65), 0 14px 28px rgba(0,0,0,0.45);
+      transform: rotateX(-90deg) translateZ(18px) scale(0.3);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition-delay: 0.28s;
+    }
+    .book-card.open .pop-arch {
+      opacity: 1;
+      transform: rotateX(-16deg) translateZ(26px) scale(1);
+    }
+
+    /* Layer 2: Springing 3D Champagne Glasses */
+    .pop-flutes {
+      width: 190px; left: -95px; top: -82px;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      transform: translateY(40px) translateZ(56px) scale(0.2);
+      transition-delay: 0.45s;
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,0.55));
+    }
+    .book-card.open .pop-flutes {
+      opacity: 1;
+      transform: translateY(-22px) translateZ(66px) scale(1);
+    }
+    .pop-flutes .bob {
+      animation: springFloat 2.4s ease-in-out infinite;
+    }
+    .pop-flutes .bob2 {
+      animation: springFloat 2.4s ease-in-out infinite 0.35s;
+    }
+    @keyframes springFloat {
+      0%, 100% { transform: translateY(0) rotate(-6deg); }
+      50% { transform: translateY(-10px) rotate(6deg); }
+    }
+
+    /* Layer 3: Raised Gold Banner Ribbon */
+    .pop-ribbon {
+      width: 224px; left: -112px; top: -18px;
+      background: linear-gradient(135deg, #8b1c32, #c93852 50%, #7d172c);
+      border: 2px solid #f7dc84;
+      color: #fff8db;
+      text-align: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      box-shadow: 0 14px 26px rgba(0,0,0,0.58), 0 0 22px rgba(245, 212, 112, 0.45);
+      transform: translateY(25px) translateZ(92px) scale(0.25);
+      transition-delay: 0.58s;
+    }
+    .book-card.open .pop-ribbon {
+      opacity: 1;
+      transform: translateY(-24px) translateZ(96px) scale(1);
+    }
+
+    /* Floating star wire springs */
+    .pop-star-wire {
+      position: absolute;
+      width: 2px; height: 54px;
+      background: linear-gradient(to top, rgba(212,175,55,0.2), #f7dc84);
+      opacity: 0;
+      transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s, opacity 0.4s ease 0.5s;
+      transform-origin: bottom center;
+      transform: scaleY(0);
+    }
+    .pop-star-wire::after {
+      content: "✦";
+      position: absolute; top: -16px; left: -7px;
+      color: #fff2b2; font-size: 16px;
+      text-shadow: 0 0 14px #f7dc84;
+    }
+    .book-card.open .pop-star-wire {
+      opacity: 1;
+      transform: scaleY(1) translateZ(48px);
+    }
+
+    .ribbon-v {
+      position: absolute; top: 0; bottom: 0; left: 26px; width: 14px;
+      background: linear-gradient(90deg, #7d192c, #c4364e 50%, #731325);
+      box-shadow: 2px 0 8px rgba(0,0,0,0.45);
+    }
+    .wax-seal {
+      background: radial-gradient(circle at 32% 28%, #f7dc84, #be8a1f 62%, #684708 100%);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.55), inset 0 2px 4px rgba(255,255,255,0.5);
+    }
+    .brass-corner {
+      position: absolute; width: 15px; height: 15px;
+      background: linear-gradient(135deg, #f3dc93, #a6781f);
+      clip-path: polygon(0 0, 100% 0, 0 100%); z-index: 4;
+    }
+    .brass-tl { top: -2px; left: -2px; }
+    .brass-tr { top: -2px; right: -2px; transform: rotate(90deg); }
+    .brass-bl { bottom: -2px; left: -2px; transform: rotate(-90deg); }
+    .brass-br { bottom: -2px; right: -2px; transform: rotate(180deg); }
+
+    @media (max-width: 760px) {
+      .card-stage { min-height: 430px; }
+      .book-card { width: 300px; height: 420px; transform: rotateX(5deg) rotateY(-5deg); }
+      .book-card.open { transform: translateX(0) translateY(36px) scale(0.55); margin-left: 148px; }
+    }
+    @media (max-width: 440px) {
+      .book-card.open { transform: translateX(0) translateY(36px) scale(0.49); margin-left: 144px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="relative z-20 text-center mb-3 space-y-1">
+    <p class="text-[10px] uppercase tracking-[0.42em] text-amber-300/85 font-semibold">Collector's 3D Pop-Up Velvet Card • 2027</p>
+    <p class="text-xs text-amber-100/60">Open the card to watch the 3D golden gala pop straight out ✨</p>
+  </div>
+
+  <!-- 3D Pop-Up Card Stage -->
+  <div class="card-stage">
+    <div id="greetingCard" class="book-card">
+
+      <!-- MULTI-LAYER 3D POP-UP BURST (Springs out from spine!) -->
+      <div class="popup-burst">
+        <div class="pop-layer pop-arch">
+          <span class="font-crest text-[9px] tracking-[0.35em] text-[#4b2d06] font-bold">HAPPY NEW YEAR</span>
+          <span class="font-crest text-4xl font-black text-[#2a1703] tracking-[0.14em] leading-none mt-1">{{ ny_year | default('2027') }}</span>
+          <span class="font-script text-xl text-[#6e1a2a] mt-0.5">Cheers to you!</span>
+        </div>
+        <div class="pop-star-wire" style="left:-116px; top:-166px; transform:rotate(-16deg);"></div>
+        <div class="pop-star-wire" style="left:114px; top:-162px; transform:rotate(16deg);"></div>
+        <div class="pop-layer pop-flutes">
+          <span class="text-5xl bob">🥂</span>
+          <span class="text-5xl bob2" style="transform:scaleX(-1);">🎉</span>
+        </div>
+        <div class="pop-layer pop-ribbon">
+          <span class="font-crest text-[10px] font-bold tracking-[0.26em] uppercase">Best Year Ahead • {{ name }}</span>
+        </div>
+      </div>
+
+      <!-- INSIDE RIGHT PAGE (Handwritten Typewriter Shayari + Pull-Out Gift) -->
+      <div class="card-base-right paper-grain text-[#2f2114] p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between border-b border-amber-800/20 pb-2 pl-2">
+          <div>
+            <p class="text-[8px] uppercase tracking-[0.28em] text-amber-800/75 font-bold">Golden Edition</p>
+            <p class="font-script text-3xl text-[#6e1a2a] leading-none -mt-0.5">Dear {{ name }},</p>
+          </div>
+          <div class="w-10 h-11 border-2 border-dashed border-[#8a2335]/50 bg-[#fffaf0] flex flex-col items-center justify-center rotate-3 shadow-sm">
+            <span class="text-[6px] uppercase text-[#8a2335] font-bold">{{ ny_date_stamp | default('01 JAN') }}</span>
+            <span class="font-crest text-[9px] font-black text-[#6e1a2a]">{{ ny_year | default('2027') }}</span>
+          </div>
+        </div>
+
+        <div class="my-auto pl-2 py-2 text-center">
+          <p class="font-crest text-[9px] uppercase tracking-[0.25em] text-amber-900/65 mb-2" id="shayariTag">Shayari 01</p>
+          <p id="shayariText" class="font-hand text-[15px] sm:text-[16px] leading-[1.62] text-[#2a1d3d] whitespace-pre-line min-h-[120px]"></p>
+          <div class="mt-2 flex items-center justify-center gap-3">
+            <button type="button" id="prevShayari" class="w-7 h-7 rounded-full border border-amber-900/30 bg-white/80 hover:bg-amber-900 hover:text-amber-50 text-xs transition-colors">←</button>
+            <span id="shayariCount" class="text-[10px] uppercase tracking-[0.2em] text-amber-900/65 font-semibold">1 / 3</span>
+            <button type="button" id="nextShayari" class="w-7 h-7 rounded-full border border-amber-900/30 bg-white/80 hover:bg-amber-900 hover:text-amber-50 text-xs transition-colors">→</button>
+          </div>
+        </div>
+
+        <div class="pl-2 pt-2 border-t border-amber-800/20 flex items-end justify-between gap-2">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded-full border border-[#d4af37] bg-amber-100/70 text-[8px] font-bold uppercase tracking-widest text-[#6e4e10]">{{ ny_relation | default('Best Friend') }}</span>
+            <p class="font-script text-2xl text-[#6e1a2a] leading-none mt-1">{{ ('— ' ~ sender_name) if sender_name else 'Happy ' ~ (ny_year | default('2027')) }}</p>
+            {% if ny_promise %}
+            <p class="text-[8.5px] font-hand text-[#5c3d1e] mt-1 leading-tight max-w-[175px]">{{ ny_promise }}</p>
+            {% endif %}
+          </div>
+          <button type="button" id="giftPocketBtn"
+            class="relative w-20 h-20 rounded-lg border-2 border-[#d4af37] bg-[#2b0f1b] overflow-hidden shadow-lg shrink-0 transition-transform hover:scale-105"
+            title="Tap to unwrap gift">
+            <img src="{{ gift_image }}" alt="Gift" class="w-full h-full object-cover">
+            <div id="giftSealOverlay" class="absolute inset-0 bg-gradient-to-br from-[#3a1423] to-[#1a0810] flex flex-col items-center justify-center transition-opacity duration-500">
+              <span class="text-lg">🎁</span>
+              <span class="text-[7px] uppercase tracking-widest text-amber-200 font-bold">Pull Tab</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- HINGED 3D FRONT COVER + INSIDE LEFT PHOTO -->
+      <div class="card-cover-leaf" id="coverLeaf">
+        <div class="leaf-face leaf-front flex flex-col items-center justify-between p-7 text-center">
+          <div class="ribbon-v"></div>
+          <div class="w-full flex justify-between text-amber-300/70 text-lg pl-8"><span>✦</span><span>✦</span></div>
+          <div class="pl-4 space-y-2.5">
+            <p class="font-crest text-[9.5px] tracking-[0.38em] text-amber-200/80 uppercase">3D Pop-Up Keepsake</p>
+            <div class="w-20 h-px bg-gradient-to-r from-transparent via-amber-300 to-transparent mx-auto"></div>
+            <h1 class="font-script text-5xl sm:text-6xl gold-foil leading-none py-1">Happy<br>New Year</h1>
+            <div class="font-crest text-4xl sm:text-5xl font-black tracking-[0.18em] gold-foil">{{ ny_year | default('2027') }}</div>
+            <p class="font-serif-ed italic text-sm text-amber-100/80 mt-2">
+              For My {{ ny_relation | default('Best Friend') }} <span class="text-amber-200 not-italic font-semibold">{{ name }}</span>
+            </p>
+          </div>
+          <div class="pl-4 flex flex-col items-center gap-2">
+            <div class="wax-seal w-12 h-12 rounded-full flex items-center justify-center font-crest text-[9.5px] font-black text-[#2a1a05] border border-amber-100/60">
+              OPEN
+            </div>
+            <span class="text-[9px] uppercase tracking-[0.3em] text-amber-200/65">Tap to pop open</span>
+          </div>
+        </div>
+
+        <div class="leaf-face leaf-back paper-grain p-6 flex flex-col justify-between text-[#2f2114]">
+          <div class="text-center">
+            <p class="font-crest text-[9px] uppercase tracking-[0.32em] text-amber-900/70">Treasured Frame</p>
+            <p class="font-serif-ed italic text-base text-[#6e1a2a] mt-0.5">{{ title }}</p>
+          </div>
+          <div class="relative mx-auto w-[212px] h-[238px] bg-white p-2.5 pb-7 shadow-[0_12px_28px_rgba(48,30,10,0.22)] -rotate-1">
+            <span class="brass-corner brass-tl"></span><span class="brass-corner brass-tr"></span>
+            <span class="brass-corner brass-bl"></span><span class="brass-corner brass-br"></span>
+            <img id="activeLeftPhoto" src="{{ main_image }}" alt="{{ name }}" class="w-full h-full object-cover">
+            <p class="font-hand text-xs text-center text-[#5c3d1e] mt-1.5">Golden memories ✦</p>
+          </div>
+          <div class="space-y-1.5">
+            <div id="miniPhotoStrip" class="flex items-center justify-center gap-2"></div>
+            {% if gallery_link %}
+            <a href="{{ gallery_link }}" target="_blank" rel="noopener" class="block text-center text-[9px] uppercase tracking-[0.24em] font-bold text-[#6e1a2a] hover:underline">Full Photo Album ↗</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="relative z-20 flex flex-wrap items-center justify-center gap-3 mt-6">
+    <button id="toggleOpenBtn" type="button"
+      class="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#d4af37] via-[#f7e7aa] to-[#c49724] text-[#221605] text-xs font-bold uppercase tracking-[0.2em] shadow-[0_10px_28px_rgba(212,175,55,0.4)] hover:scale-105 transition-transform active:scale-95">
+      Open 3D Pop-Up Card
+    </button>
+    <button id="glitterBtn" type="button"
+      class="px-5 py-2.5 rounded-full border border-amber-300/40 bg-black/35 backdrop-blur-md text-amber-100 text-xs font-semibold uppercase tracking-[0.18em] hover:bg-amber-300/15 transition-colors">
+      ✨ Gold Shower
+    </button>
+  </div>
+
+  <!-- Floating Music -->
+  <div class="fixed bottom-4 right-4 z-40">
+    {% if music and 'spotify.com' in music %}
+      <div class="rounded-2xl p-1 bg-black/60 backdrop-blur-xl border border-amber-300/30 w-60 shadow-2xl overflow-hidden">
+        <iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media" class="rounded-xl"></iframe>
+      </div>
+    {% else %}
+      <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+      <button id="musicBtn" type="button"
+        class="px-4 py-2.5 rounded-full bg-[#1e0e16]/90 backdrop-blur-xl border border-amber-300/40 text-amber-100 text-[10px] font-bold uppercase tracking-[0.22em] shadow-xl flex items-center gap-2">
+        <span id="musicDot" class="w-2 h-2 rounded-full bg-amber-400/60"></span>
+        <span id="musicLabel">Play Music</span>
+      </button>
+    {% endif %}
+  </div>
+
+  <script type="application/json" id="messages-data">{{ messages | tojson }}</script>
+  <script type="application/json" id="gallery-data">{{ gallery_images | tojson }}</script>
+  <script type="application/json" id="main-image-data">{{ main_image | tojson }}</script>
+
+  <script>
+    const userMsgs = JSON.parse(document.getElementById('messages-data').textContent || '[]');
+    const defaultShayaris = [
+      "Purana saal sabse ho raha hai door,\nBeeti yaadon ko sochkar udaas na hona,\nNaya saal aaya hai khushiyon se bharpoor!\nHappy New Year 2027 ✨",
+      "Aapke har khwaab ko mile ek nayi udaan,\nKhushiyon se bhar jaaye aapka har armaan,\nDosti hamari yun hi chamakti rahe! 🥂",
+      "Beete saal ko pyaar se alvida kahein,\nNaye saal ka dil se swagat karein,\n2027 mein milkar saare sapne poore karein! 💛"
+    ];
+    const shayaris = userMsgs.length ? [...userMsgs, ...defaultShayaris] : defaultShayaris;
+    const gallery = JSON.parse(document.getElementById('gallery-data').textContent || '[]');
+    const mainImg = JSON.parse(document.getElementById('main-image-data').textContent || '""');
+    const photos = gallery.length ? gallery : [mainImg];
+
+    const card = document.getElementById('greetingCard');
+    const toggleBtn = document.getElementById('toggleOpenBtn');
+    const bgMusic = document.getElementById('bg-music');
+    const musicDot = document.getElementById('musicDot');
+    const musicLabel = document.getElementById('musicLabel');
+
+    let audioCtx = null;
+    function playChime() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = f;
+          const t = audioCtx.currentTime + i * 0.08;
+          g.gain.setValueAtTime(0.06, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + 0.75);
+        });
+      } catch (e) {}
+    }
+
+    function sparkle() {
+      if (window.confetti) {
+        confetti({ particleCount: 95, spread: 80, origin: { y: 0.5 }, colors: ['#f5e19a', '#d4af37', '#fff5d6', '#b8324a'] });
+      }
+    }
+
+    function setOpen(open) {
+      card.classList.toggle('open', open);
+      toggleBtn.textContent = open ? 'Close Card' : 'Open 3D Pop-Up Card';
+      if (open) {
+        playChime();
+        setTimeout(sparkle, 320);
+        if (bgMusic && bgMusic.paused) {
+          bgMusic.play().then(() => {
+            if (musicLabel) musicLabel.textContent = 'Pause Music';
+            if (musicDot) musicDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+          }).catch(() => {});
+        }
+      }
+    }
+
+    document.getElementById('coverLeaf').addEventListener('click', () => setOpen(!card.classList.contains('open')));
+    toggleBtn.addEventListener('click', () => setOpen(!card.classList.contains('open')));
+    document.getElementById('glitterBtn').addEventListener('click', () => { playChime(); sparkle(); });
+
+    // Typewriter Shayari pen effect
+    let sIdx = 0, typeTimer = null;
+    const shayariText = document.getElementById('shayariText');
+    const shayariTag = document.getElementById('shayariTag');
+    const shayariCount = document.getElementById('shayariCount');
+    function renderShayari() {
+      clearInterval(typeTimer);
+      const full = shayaris[sIdx];
+      shayariTag.textContent = sIdx < userMsgs.length ? `Personal Note ${sIdx + 1}` : 'New Year Shayari';
+      shayariCount.textContent = `${sIdx + 1} / ${shayaris.length}`;
+      shayariText.textContent = '';
+      let p = 0;
+      typeTimer = setInterval(() => {
+        shayariText.textContent = full.slice(0, ++p);
+        if (p >= full.length) clearInterval(typeTimer);
+      }, 22);
+    }
+    document.getElementById('prevShayari').addEventListener('click', (e) => { e.stopPropagation(); sIdx = (sIdx - 1 + shayaris.length) % shayaris.length; renderShayari(); });
+    document.getElementById('nextShayari').addEventListener('click', (e) => { e.stopPropagation(); sIdx = (sIdx + 1) % shayaris.length; renderShayari(); });
+    renderShayari();
+
+    // Mini Polaroids
+    const strip = document.getElementById('miniPhotoStrip');
+    const activePhoto = document.getElementById('activeLeftPhoto');
+    photos.slice(0, 4).forEach((src) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-10 h-11 p-0.5 pb-2 bg-white shadow border border-amber-900/20 hover:scale-110 transition-transform';
+      const im = document.createElement('img');
+      im.src = src; im.alt = 'Photo'; im.className = 'w-full h-full object-cover';
+      btn.appendChild(im);
+      btn.addEventListener('click', (e) => { e.stopPropagation(); activePhoto.src = src; });
+      strip.appendChild(btn);
+    });
+
+    // Gift unwrap
+    let giftOpen = false;
+    document.getElementById('giftPocketBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      giftOpen = !giftOpen;
+      document.getElementById('giftSealOverlay').style.opacity = giftOpen ? '0' : '1';
+      if (giftOpen) { playChime(); sparkle(); }
+    });
+
+    // Music
+    const musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) {
+          bgMusic.play().then(() => { musicLabel.textContent = 'Pause Music'; musicDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping'; }).catch(() => {});
+        } else {
+          bgMusic.pause(); musicLabel.textContent = 'Play Music'; musicDot.className = 'w-2 h-2 rounded-full bg-amber-400/60';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

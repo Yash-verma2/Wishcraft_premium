@@ -212,10 +212,8 @@
         window.isSpotify = true;
     </script>
     {% else %}
-    <!-- Standard Audio -->
-    <audio id="bgMusic" loop>
-        <source src="{{ music }}" type="audio/mpeg">
-    </audio>
+    <!-- Standard Audio (no hardcoded type so mp3 & m4a both play) -->
+    <audio id="bgMusic" src="{{ music }}" loop playsinline></audio>
     <script>window.isSpotify = false;</script>
     {% endif %}
     {% endif %}
@@ -494,8 +492,8 @@
                 // Force reflow
                 void env.offsetWidth;
                 env.classList.remove('transform', 'scale-0');
-            }, 1000);
-        }, 3000);
+            }, 600);
+        }, 1600);
 
 
         // --- 2. TYPEWRITER EFFECT ---
@@ -536,8 +534,8 @@
         }
 
         // --- 3. INTERACTIVE CARDS (REASONS) ---
-        // Parse messages for cards
-        const rawMessages = `{% for msg in messages %}{{ msg }}|{% endfor %}`.split('|').filter(m => m.trim().length > 0);
+        // Parse messages safely from JSON data element
+        const rawMessages = JSON.parse(document.getElementById('valentine-msgs-data')?.textContent || '[]').filter(m => String(m).trim().length > 0);
         const stackContainer = document.getElementById('cardStack');
 
         // If we have messages, render them as cards
@@ -546,12 +544,16 @@
                 const card = document.createElement('div');
                 card.className = 'stack-card';
                 card.style.zIndex = rawMessages.length - index;
-                card.innerHTML = `
-                    <div class="text-center">
-                        <div class="text-4xl text-valentine-400 mb-4 font-playfair">${index + 1}</div>
-                        <p class="font-dancing text-2xl text-slate-700 leading-normal">${msg}</p>
-                    </div>
-                `;
+                const inner = document.createElement('div');
+                inner.className = 'text-center';
+                const num = document.createElement('div');
+                num.className = 'text-4xl text-valentine-400 mb-4 font-playfair';
+                num.textContent = index + 1;
+                const p = document.createElement('p');
+                p.className = 'font-dancing text-2xl text-slate-700 leading-normal';
+                p.textContent = msg;
+                inner.append(num, p);
+                card.appendChild(inner);
 
                 // Add click event to dismiss
                 card.onclick = () => {
@@ -749,6 +751,7 @@
         }
 
     </script>
+    <script type="application/json" id="valentine-msgs-data">{{ messages | tojson }}</script>
 </body>
 
 </html>

@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title }} — 3D Birthday Sky Garden</title>
+
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16x16.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh;
+      overflow: hidden; background: #261a3b;
+      font-family: 'Plus Jakarta Sans', sans-serif; color: #fffaf0;
+      touch-action: none;
+    }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    .font-hand { font-family: 'Kalam', cursive; }
+    #gameCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+
+    .hud-glass {
+      background: rgba(34, 22, 46, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 224, 178, 0.32);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+    }
+    .pad-btn {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: rgba(32, 20, 44, 0.64); border: 1px solid rgba(255, 232, 198, 0.3);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700; backdrop-filter: blur(8px);
+    }
+    .pad-btn:active { background: rgba(251, 191, 36, 0.5); border-color: #fde68a; transform: scale(0.93); }
+    #introOverlay { transition: opacity 0.7s ease, visibility 0.7s ease; }
+    #introOverlay.started { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes promptPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.58); }
+      50% { box-shadow: 0 0 0 14px rgba(251, 191, 36, 0); }
+    }
+    .prompt-pulse { animation: promptPulse 1.8s infinite; }
+    .note-card {
+      background-color: #fff9eb;
+      background-image: radial-gradient(rgba(245, 158, 11, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Intro Splash -->
+  <div id="introOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center bg-gradient-to-b from-[#2e1a47]/80 via-[#6b2d4c]/75 to-[#1f1633]/88 backdrop-blur-md">
+    <p class="text-[11px] uppercase tracking-[0.42em] text-amber-200 font-bold mb-3">Open-Air 3D Birthday Garden</p>
+    <h1 class="font-display text-4xl sm:text-6xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-white to-pink-200 leading-tight">
+      {{ title }}
+    </h1>
+    <p class="text-sm sm:text-base text-amber-50/90 mt-4 max-w-md leading-relaxed">
+      Stroll across a sunlit garden meadow with <span class="text-amber-200 font-semibold">{{ sender_name | default('Your Bestie') }}</span>! Admire photo easels, read hidden birthday notes, wave at drifting balloons &amp; blow out the giant gazebo cake!
+    </p>
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] text-amber-50/90">
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">WASD / Arrows: Walk</span>
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">Drag / Q·E: Look</span>
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">C: Selfie Cam</span>
+      <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20">E / Tap: Open</span>
+    </div>
+    <button id="startWalkBtn" type="button"
+      class="mt-8 px-10 py-4 rounded-full bg-gradient-to-r from-amber-300 via-orange-300 to-pink-400 text-[#2c1220] font-display text-sm font-bold uppercase tracking-[0.18em] shadow-[0_0_42px_rgba(251,191,36,0.52)] hover:scale-105 transition-transform active:scale-95">
+      Enter the Garden →
+    </button>
+  </div>
+
+  <!-- Top Left HUD -->
+  <div class="fixed top-4 left-4 z-30 hud-glass rounded-2xl px-4 py-2.5 space-y-1 max-w-[260px]">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+      <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-amber-200 truncate">{{ name }} &amp; {{ sender_name | default('Bestie') }}</span>
+    </div>
+    <div class="flex items-center gap-3 text-[11px] text-white/90 font-medium tabular-nums">
+      <span>🖼 <span id="hudPhotos">0/0</span></span>
+      <span>💌 <span id="hudLetters">0/0</span></span>
+      <span>🎂 <span id="hudGift">Lit</span></span>
+    </div>
+    <button id="guideBtn" type="button" class="mt-0.5 w-full text-left text-[10px] font-semibold text-amber-200 hover:text-white flex items-center gap-1 transition-colors">
+      <span>🧭</span> <span id="guideText">Find next surprise</span>
+    </button>
+  </div>
+
+  <!-- Top Right HUD -->
+  <div class="fixed top-4 right-4 z-30 flex flex-col items-end gap-2">
+    <div class="hud-glass rounded-2xl p-1.5 flex flex-col items-center">
+      <canvas id="minimap" width="96" height="96" class="rounded-xl bg-[#191529]/85 border border-white/15"></canvas>
+      <span class="text-[8px] uppercase tracking-[0.22em] text-amber-200/80 mt-1">Garden Map</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="skyModeBtn" type="button" class="hud-glass px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] text-amber-100 hover:border-amber-200/70">
+        🌇 Sunset
+      </button>
+      <button id="camModeBtn" type="button" class="hud-glass px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] text-pink-200 hover:border-pink-300/70">
+        📷 Selfie
+      </button>
+    </div>
+    {% if music and 'spotify.com' in music %}
+      <div class="hud-glass rounded-xl p-1 w-56 overflow-hidden">
+        <iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media" class="rounded-lg"></iframe>
+      </div>
+    {% else %}
+      <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+      <button id="musicBtn" type="button" class="hud-glass px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] text-amber-100 hover:border-amber-300/60">
+        <span id="musicLabel">♪ Play Music</span>
+      </button>
+    {% endif %}
+  </div>
+
+  <!-- Interaction Prompt -->
+  <div id="interactPrompt" class="fixed bottom-24 sm:bottom-10 left-1/2 -translate-x-1/2 z-30 hidden">
+    <button id="interactBtn" type="button"
+      class="prompt-pulse px-6 py-3 rounded-full bg-gradient-to-r from-amber-300 via-orange-300 to-pink-400 text-[#2c1220] font-bold text-xs uppercase tracking-[0.16em] shadow-2xl flex items-center gap-2 hover:scale-105 transition-transform">
+      <span id="interactIcon">🎂</span>
+      <span id="interactText">Open</span>
+      <kbd class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-mono">E</kbd>
+    </button>
+  </div>
+
+  <!-- Desktop Controls -->
+  <div class="hidden sm:flex fixed bottom-4 left-4 z-20 hud-glass rounded-full px-3.5 py-1.5 items-center gap-3 text-[10px] text-amber-50/90">
+    <span><b class="text-amber-200">WASD</b> Walk</span>
+    <span><b class="text-amber-200">Drag / Q·E</b> Look</span>
+    <span><b class="text-amber-200">C</b> Selfie</span>
+    <span><b class="text-amber-200">E</b> Open</span>
+  </div>
+
+  <!-- Mobile Pad -->
+  <div class="sm:hidden fixed bottom-5 left-5 z-30 grid grid-cols-3 gap-1.5">
+    <div></div><button type="button" class="pad-btn" data-dir="f">↑</button><div></div>
+    <button type="button" class="pad-btn" data-dir="l">←</button>
+    <button type="button" class="pad-btn" data-dir="b">↓</button>
+    <button type="button" class="pad-btn" data-dir="r">→</button>
+  </div>
+  <div class="sm:hidden fixed bottom-6 right-5 z-30 flex gap-2">
+    <button type="button" class="pad-btn" data-dir="tl">↺</button>
+    <button type="button" class="pad-btn" data-dir="tr">↻</button>
+  </div>
+
+  <!-- Modal -->
+  <div id="viewModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl relative border border-amber-300/40 bg-[#1e162e]">
+      <button id="modalCloseBtn" type="button"
+        class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center text-sm border border-white/20">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Safe JSON Data -->
+  <script type="application/json" id="messages-data">{{ messages | tojson }}</script>
+  <script type="application/json" id="gallery-data">{{ gallery_images | tojson }}</script>
+  <script type="application/json" id="main-image-data">{{ main_image | tojson }}</script>
+  <script type="application/json" id="gift-image-data">{{ gift_image | tojson }}</script>
+  <script type="application/json" id="meta-data">{{ {
+    "name": name,
+    "sender": sender_name | default("Your Bestie"),
+    "receiverGender": receiver_gender | default("girl"),
+    "senderGender": sender_gender | default("boy"),
+    "title": title,
+    "promise": ny_promise | default("May all your wildest birthday wishes come true this year!"),
+    "galleryLink": gallery_link | default("")
+  } | tojson }}</script>
+
+  <script>
+    const rawMsgs = JSON.parse(document.getElementById('messages-data').textContent || '[]');
+    const messages = rawMsgs.length ? rawMsgs : [
+      "Happy Birthday! May your sky always be golden, your coffee always hot, and your heart always full of laughs. 🎂✨",
+      "Walking through another year with you as my favorite human is the greatest gift ever. 💛",
+      "Close your eyes, make the biggest wish, and blow out those gazebo candles! 🎉"
+    ];
+    const galleryRaw = JSON.parse(document.getElementById('gallery-data').textContent || '[]');
+    const mainImg = JSON.parse(document.getElementById('main-image-data').textContent || '""');
+    const giftImg = JSON.parse(document.getElementById('gift-image-data').textContent || '""');
+    const meta = JSON.parse(document.getElementById('meta-data').textContent || '{}');
+    const photos = galleryRaw.length ? galleryRaw.slice() : (mainImg ? [mainImg] : []);
+    if (mainImg && !photos.includes(mainImg)) photos.unshift(mainImg);
+
+    // ── Mobile-Optimized Renderer ──
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const fog = new THREE.FogExp2(0xe89c78, 0.0155);
+    scene.fog = fog;
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 140);
+
+    // ── Sky Dome Texture Builder (Golden Sunset ↔ Twilight Party) ──
+    function makeSkyTex(isNight) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      if (!isNight) {
+        g.addColorStop(0.0, '#4f4685');
+        g.addColorStop(0.32, '#b0648f');
+        g.addColorStop(0.56, '#f49b71');
+        g.addColorStop(0.75, '#ffd796');
+        g.addColorStop(1.0, '#fff0c4');
+      } else {
+        g.addColorStop(0.0, '#070a1c');
+        g.addColorStop(0.45, '#191438');
+        g.addColorStop(0.75, '#3b1d54');
+        g.addColorStop(1.0, '#5a2b52');
+      }
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      if (isNight) {
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = `rgba(255,248,215,${0.35 + Math.random() * 0.65})`;
+          ctx.beginPath(); ctx.arc(Math.random() * 512, Math.random() * 340, Math.random() * 1.8 + 0.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        for (let i = 0; i < 10; i++) {
+          ctx.fillStyle = 'rgba(255, 240, 224, 0.28)';
+          ctx.beginPath(); ctx.ellipse(Math.random() * 512, 180 + Math.random() * 110, 48 + Math.random() * 44, 12 + Math.random() * 8, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+    const skyTexDay = makeSkyTex(false);
+    const skyTexNight = makeSkyTex(true);
+    const skyMat = new THREE.MeshBasicMaterial({ map: skyTexDay, side: THREE.BackSide, fog: false });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(78, 24, 16), skyMat);
+    scene.add(skyDome);
+
+    // Glowing Sun / Moon disc on horizon
+    const sunDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(7.2, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false })
+    );
+    sunDisc.position.set(0, 14, -62);
+    scene.add(sunDisc);
+    const sunHalo = new THREE.Mesh(
+      new THREE.CircleGeometry(15, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffb36b, transparent: true, opacity: 0.26, fog: false, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    sunHalo.position.set(0, 14, -62.5);
+    scene.add(sunHalo);
+
+    // Fluffy floating 3D cloud clusters (low-poly, zero cost)
+    const clouds = [];
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff1e2, transparent: true, opacity: 0.72, fog: false });
+    for (let i = 0; i < (isMobile ? 5 : 8); i++) {
+      const cg = new THREE.Group();
+      for (let b = 0; b < 3; b++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(1.6 + b * 0.45, 8, 6), cloudMat);
+        puff.scale.set(1.5, 0.55, 0.9);
+        puff.position.set((b - 1) * 1.9, b === 1 ? 0.5 : 0, 0);
+        cg.add(puff);
+      }
+      cg.position.set((Math.random() - 0.5) * 65, 18 + Math.random() * 7, -38 + Math.random() * 52);
+      scene.add(cg); clouds.push(cg);
+    }
+
+    // ── Lighting ──
+    const ambLight = new THREE.AmbientLight(0xfff1db, 0.78);
+    const hemiLight = new THREE.HemisphereLight(0xffdfb8, 0x3b6e42, 0.85);
+    const sunLight = new THREE.DirectionalLight(0xffd08f, 1.05);
+    sunLight.position.set(10, 22, -24);
+    const gazeboLight = new THREE.PointLight(0xffc970, 1.25, 16);
+    gazeboLight.position.set(0, 4.2, -14.5);
+    scene.add(ambLight, hemiLight, sunLight, gazeboLight);
+
+    // ── Procedural Grass Texture ──
+    function makeGrassTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#4e8a45'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(116, 179, 86, 0.35)' : 'rgba(46, 98, 42, 0.35)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 4 + Math.random() * 4, 8 + Math.random() * 8);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 14);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Expansive Meadow Lawn + Rolling Distant Hills
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(56, 36),
+      new THREE.MeshStandardMaterial({ map: makeGrassTex(), roughness: 0.94 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b6e42, roughness: 0.96 });
+    [[-30, -32, 18, 9], [28, -34, 20, 10.5], [0, -44, 26, 8], [-38, 6, 15, 7], [38, 8, 16, 7.5], [0, 40, 26, 7]].forEach(([x, z, r, h]) => {
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), hillMat);
+      hill.scale.set(1.2, h / r, 1);
+      hill.position.set(x, -h * 0.18, z);
+      scene.add(hill);
+    });
+
+    // Winding Stone Stepping Path toward the Gazebo
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xefe2cc, roughness: 0.85 });
+    for (let z = 14; z >= -11; z -= 1.55) {
+      const sx = Math.sin(z * 0.22) * 1.1;
+      const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.95 + (z % 2) * 0.15, 1.02, 0.08, 10), stoneMat);
+      slab.scale.set(1.15, 1, 0.82);
+      slab.position.set(sx, 0.03, z);
+      scene.add(slab);
+    }
+
+    // Garden Materials
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f4b32, roughness: 0.82 });
+    const whiteWoodMat = new THREE.MeshStandardMaterial({ color: 0xfef8ee, roughness: 0.55 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0c250, metalness: 0.78, roughness: 0.26 });
+
+    // ── Stylized Outdoor Trees + Flower Clusters ──
+    const trunkGeo = new THREE.CylinderGeometry(0.24, 0.36, 2.8, 7);
+    const crownMatA = new THREE.MeshStandardMaterial({ color: 0x3b8c4e, roughness: 0.78 });
+    const crownMatB = new THREE.MeshStandardMaterial({ color: 0x5ca653, roughness: 0.78 });
+    function addTree(x, z, s = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(trunkGeo, woodMat); trunk.position.y = 1.4;
+      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.55, 0), crownMatA); c1.position.y = 3.2;
+      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), crownMatB); c2.position.set(0.7, 3.85, 0.35);
+      const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.0, 0), crownMatB); c3.position.set(-0.65, 3.6, -0.3);
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(1.9, 12), new THREE.MeshBasicMaterial({ color: 0x162918, transparent: true, opacity: 0.26 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02;
+      g.add(sh, trunk, c1, c2, c3);
+      g.position.set(x, 0, z); g.scale.setScalar(s);
+      scene.add(g);
+    }
+    const treeRing = [
+      [-15, 10, 1.1], [15, 9, 1.0], [-16, 0, 1.25], [16, -2, 1.15],
+      [-14, -12, 1.2], [14, -11, 1.05], [-9, -20, 1.3], [9, -21, 1.15],
+      [-10, 17, 1.0], [11, 16, 1.1], [-22, -6, 1.35], [22, -5, 1.3]
+    ];
+    treeRing.forEach(([x, z, s]) => addTree(x, z, s));
+
+    // Pastel Wildflower Patches along the path
+    const flCols = [0xff85a1, 0xfde047, 0xfda4af, 0xc4b5fd, 0xffffff];
+    const flGeo = new THREE.SphereGeometry(0.14, 6, 5);
+    const flMats = flCols.map(c => new THREE.MeshBasicMaterial({ color: c }));
+    const flCount = isMobile ? 48 : 88;
+    for (let i = 0; i < flCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 2.8 + Math.random() * 14;
+      const fx = Math.cos(ang) * rad, fz = Math.sin(ang) * rad - 2;
+      if (Math.hypot(fx, fz + 14.5) < 4.5) continue;
+      if (Math.abs(fx - Math.sin(fz * 0.22) * 1.1) < 1.55) continue;
+      const fl = new THREE.Mesh(flGeo, flMats[i % flMats.length]);
+      fl.position.set(fx, 0.14, fz);
+      scene.add(fl);
+    }
+
+    // ── Warm Festoon Party Light Poles Lining the Garden Walk ──
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+    const poleCoords = [[-4.8, 10], [-4.8, 2], [-4.8, -6], [4.8, 10], [4.8, 2], [4.8, -6]];
+    poleCoords.forEach(([x, z]) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.8, 7), woodMat);
+      p.position.set(x, 1.9, z); scene.add(p);
+    });
+    function addFestoon(a, b) {
+      const mid = new THREE.Vector3((a[0] + b[0]) / 2, 3.15, (a[1] + b[1]) / 2);
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(a[0], 3.7, a[1]), mid, new THREE.Vector3(b[0], 3.7, b[1])]);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.018, 5, false), new THREE.MeshBasicMaterial({ color: 0x2e2324 })));
+      for (let t = 0.12; t <= 0.88; t += 0.19) {
+        const pt = curve.getPoint(t);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 7, 7), bulbMat);
+        bulb.position.copy(pt); bulb.position.y -= 0.09;
+        scene.add(bulb);
+      }
+    }
+    addFestoon([-4.8, 10], [4.8, 10]);
+    addFestoon([-4.8, 2], [4.8, 2]);
+    addFestoon([-4.8, -6], [4.8, -6]);
+    addFestoon([-4.8, 10], [-4.8, 2]); addFestoon([-4.8, 2], [-4.8, -6]);
+    addFestoon([4.8, 10], [4.8, 2]); addFestoon([4.8, 2], [4.8, -6]);
+
+    // ── White Floral Birthday Gazebo + Giant 3-Tier Cake! ──
+    const gazebo = new THREE.Group();
+    gazebo.position.set(0, 0, -14.5);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.28, 8), whiteWoodMat);
+    deck.position.y = 0.14; gazebo.add(deck);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 3.8, 8), whiteWoodMat);
+      col.position.set(Math.cos(a) * 3.6, 2.05, Math.sin(a) * 3.6);
+      gazebo.add(col);
+      const gar = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 6), flMats[i % flMats.length]);
+      gar.position.set(Math.cos(a) * 3.6, 3.7, Math.sin(a) * 3.6);
+      gazebo.add(gar);
+    }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.75, 2.1, 8), new THREE.MeshStandardMaterial({ color: 0xfdf2f8, roughness: 0.5 }));
+    roof.position.y = 4.95; gazebo.add(roof);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), goldMat);
+    finial.position.y = 6.1; gazebo.add(finial);
+    const fairyRing = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.06, 6, 24), bulbMat);
+    fairyRing.rotation.x = Math.PI / 2; fairyRing.position.y = 3.85; gazebo.add(fairyRing);
+
+    // ── Festive Triangle Bunting Garland across the Garden Walk ──
+    const buntCols = [0xfda4af, 0xfde68a, 0x93c5fd, 0xc4b5fd, 0x6ee7b7];
+    const buntGeo = new THREE.ConeGeometry(0.24, 0.44, 3);
+    const buntMats = buntCols.map(c => new THREE.MeshBasicMaterial({ color: c }));
+    [10, 2, -6].forEach((bz, row) => {
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8, bx = -4.2 + u * 8.4;
+        const sag = Math.sin(u * Math.PI) * 0.55;
+        const flag = new THREE.Mesh(buntGeo, buntMats[(i + row) % buntMats.length]);
+        flag.position.set(bx, 3.45 - sag, bz); flag.rotation.x = Math.PI;
+        scene.add(flag);
+      }
+    });
+
+    // ── Cozy Gingham Picnic Blanket & Stacked Wrapped Gift Boxes ──
+    const blanketCanvas = document.createElement('canvas'); blanketCanvas.width = 128; blanketCanvas.height = 128;
+    const blCtx = blanketCanvas.getContext('2d');
+    blCtx.fillStyle = '#fff5f5'; blCtx.fillRect(0, 0, 128, 128);
+    blCtx.fillStyle = 'rgba(244, 63, 94, 0.42)';
+    for (let k = 0; k < 128; k += 32) { blCtx.fillRect(k, 0, 16, 128); blCtx.fillRect(0, k, 128, 16); }
+    const blanketTex = new THREE.CanvasTexture(blanketCanvas); blanketTex.encoding = THREE.sRGBEncoding;
+    const blanket = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.8), new THREE.MeshStandardMaterial({ map: blanketTex, roughness: 0.92 }));
+    blanket.rotation.x = -Math.PI / 2; blanket.position.set(-4.6, 0.03, 5.2); scene.add(blanket);
+    const giftStack = [
+      [-4.9, 0.34, 4.9, 0.68, 0.68, 0.68, 0xf43f5e],
+      [-4.1, 0.25, 5.4, 0.5, 0.5, 0.5, 0x3b82f6],
+      [-4.85, 0.85, 4.9, 0.44, 0.34, 0.44, 0xfbbf24]
+    ];
+    giftStack.forEach(([x, y, z, w, h, d, col]) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
+      box.position.set(x, y, z);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, h + 0.02, 0.09), goldMat);
+      rib.position.set(x, y, z);
+      scene.add(box, rib);
+    });
+
+    // ── Procedural Patisserie Frosting Texture (Drip Icing + Sprinkles!) ──
+    function makeFrostingTex(baseHex, dripHex) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 128);
+      // Drip ganache top edge
+      ctx.fillStyle = dripHex; ctx.fillRect(0, 0, 512, 26);
+      for (let x = 0; x < 512; x += 28) {
+        const dh = 24 + (Math.sin(x * 0.13) * 0.5 + 0.5) * 38;
+        ctx.beginPath(); ctx.arc(x + 14, 24 + dh * 0.5, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(x + 5, 22, 18, dh * 0.5);
+      }
+      // Pastel sprinkles & gold leaf specks
+      const spCols = ['#fde047', '#f43f5e', '#93c5fd', '#ffffff', '#f59e0b'];
+      for (let i = 0; i < 65; i++) {
+        ctx.fillStyle = spCols[i % spCols.length];
+        ctx.save(); ctx.translate(Math.random() * 512, 46 + Math.random() * 72); ctx.rotate(Math.random() * 3.14);
+        ctx.fillRect(-4, -1.5, 8, 3); ctx.restore();
+      }
+      const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
+    }
+
+    // Cake Pedestal Table + Patisserie 3-Tier Birthday Cake (Drip Icing, Rosettes, Wedge Slice, Knife!)
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.74, 1.0, 18), whiteWoodMat);
+    table.position.y = 0.75; gazebo.add(table);
+    const cakePlate = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.12, 0.08, 24), goldMat);
+    cakePlate.position.y = 1.24; gazebo.add(cakePlate);
+
+    const cakeGroup = new THREE.Group();
+    const t1Mat = new THREE.MeshStandardMaterial({ map: makeFrostingTex('#fce7f3', '#ec4899'), roughness: 0.4 });
+    const t2Mat = new THREE.MeshStandardMaterial({ map: makeFrostingTex('#fef3c7', '#f59e0b'), roughness: 0.38 });
+    const t3Mat = new THREE.MeshStandardMaterial({ map: makeFrostingTex('#ffe4e6', '#e11d48'), roughness: 0.36 });
+    const cake1 = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.55, 22), t1Mat); cake1.position.y = 1.54;
+    const cake2 = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.48, 20), t2Mat); cake2.position.y = 2.04;
+    const cake3 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.4, 18), t3Mat); cake3.position.y = 2.46;
+    cakeGroup.add(cake1, cake2, cake3);
+
+    // Cream Rosettes Ring around Bottom & Middle Tiers
+    const creamMat = new THREE.MeshStandardMaterial({ color: 0xfffaf4, roughness: 0.35 });
+    const rosGeo = new THREE.SphereGeometry(0.085, 7, 6);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const r1 = new THREE.Mesh(rosGeo, creamMat); r1.scale.set(1, 0.72, 1);
+      r1.position.set(Math.cos(a) * 0.92, 1.32, Math.sin(a) * 0.92); cakeGroup.add(r1);
+    }
+    const berryMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.28 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const berry = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 6), berryMat);
+      berry.position.set(Math.cos(a) * 0.56, 2.34, Math.sin(a) * 0.56); cakeGroup.add(berry);
+    }
+
+    // Gleaming Cake Knife resting on the Plate
+    const knife = new THREE.Group();
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, 0.65), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 }));
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.34, 8), goldMat);
+    handle.rotation.x = Math.PI / 2; handle.position.z = 0.48;
+    knife.add(blade, handle); knife.position.set(0.85, 1.32, 0.62); knife.rotation.y = -0.6;
+    gazebo.add(knife);
+
+    // Real Wedge-Shaped Birthday Cake Slice (slides out smoothly when cut!)
+    const sliceGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.52, 8, 1, false, -0.32, 0.64);
+    const bdaySlice = new THREE.Mesh(sliceGeo, new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.42 }));
+    bdaySlice.position.set(0, 1.54, 0.1); bdaySlice.visible = false;
+    cakeGroup.add(bdaySlice);
+    gazebo.add(cakeGroup);
+
+    const candleFlames = [];
+    const flameHaloMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const cx = Math.cos(a) * 0.24, cz = Math.sin(a) * 0.24;
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.34, 7), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffffff : 0xfde047 }));
+      stick.position.set(cx, 2.82, cz);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.068, 7, 7), new THREE.MeshBasicMaterial({ color: 0xffb703 }));
+      flame.scale.set(0.85, 1.55, 0.85);
+      flame.position.set(cx, 3.06, cz);
+      gazebo.add(stick, flame);
+      candleFlames.push(flame);
+    }
+    const cakeGlow = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), flameHaloMat);
+    cakeGlow.position.set(0, 3.06, 0); gazebo.add(cakeGlow);
+
+    // Zero-Leak Golden Sparkler Fountain + Smoke Curl Pool on Cake Cut
+    const sparkPool = [];
+    const sparkGeo = new THREE.SphereGeometry(0.065, 5, 5);
+    const sparkColors = [0xfde047, 0xfb7185, 0xffffff, 0x93c5fd];
+    for (let i = 0; i < (isMobile ? 22 : 40); i++) {
+      const sm = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: sparkColors[i % sparkColors.length], transparent: true, opacity: 0 }));
+      sm.visible = false; sm.userData = { vx: 0, vy: 0, vz: 0, life: 0 };
+      gazebo.add(sm); sparkPool.push(sm);
+    }
+    function burstCakeSparks() {
+      sparkPool.forEach(s => {
+        s.visible = true; s.position.set(0, 2.85, 0);
+        const a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 2.2;
+        s.userData = { vx: Math.cos(a) * sp, vy: 2.2 + Math.random() * 3.0, vz: Math.sin(a) * sp, life: 1.4 };
+        s.material.opacity = 1;
+      });
+    }
+    scene.add(gazebo);
+
+    // ── Rising & Bobbing Pastel Balloons (Zero-leak reusable meshes) ──
+    const balloonColors = [0xfda4af, 0xfde68a, 0x93c5fd, 0xc4b5fd, 0xf9a8d4];
+    const balloons = [];
+    const balGeo = new THREE.SphereGeometry(0.42, 10, 8);
+    const strGeo = new THREE.CylinderGeometry(0.008, 0.008, 1.2, 4);
+    const strMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+    for (let i = 0; i < (isMobile ? 10 : 18); i++) {
+      const bg = new THREE.Group();
+      const b = new THREE.Mesh(balGeo, new THREE.MeshStandardMaterial({ color: balloonColors[i % balloonColors.length], roughness: 0.28, metalness: 0.1 }));
+      b.scale.set(0.92, 1.15, 0.92);
+      const st = new THREE.Mesh(strGeo, strMat); st.position.y = -1.0;
+      bg.add(b, st);
+      bg.position.set((Math.random() - 0.5) * 24, 2.5 + Math.random() * 8, -16 + Math.random() * 26);
+      bg.userData = { baseY: bg.position.y, speed: 0.35 + Math.random() * 0.45, phase: Math.random() * 6.28 };
+      scene.add(bg); balloons.push(bg);
+    }
+
+    // ── Floating Golden Pollen / Sparkle Pool ──
+    const moteCount = isMobile ? 90 : 180;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      motePos[i * 3] = (Math.random() - 0.5) * 26;
+      motePos[i * 3 + 1] = Math.random() * 6.5 + 0.5;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 28 - 2;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xffeaa7, size: 0.12, transparent: true, opacity: 0.8 }));
+    scene.add(motes);
+
+    // ── Outdoor Wooden Photo Easels Along the Lawn ──
+    const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
+    const interactables = [];
+    const colliders = [{ x: 0, z: -14.5, r: 1.85 }];
+
+    photos.slice(0, 6).forEach((src, i) => {
+      const side = i % 2 === 0 ? -1 : 1;
+      const slot = Math.floor(i / 2);
+      const x = side * (6.2 + (slot % 2) * 0.8);
+      const z = 8.0 - slot * 7.2;
+      const eg = new THREE.Group();
+      eg.position.set(x, 0, z);
+      eg.rotation.y = side === -1 ? Math.PI / 3.2 : -Math.PI / 3.2;
+
+      const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.7, 0.11), woodMat); l1.position.set(-0.7, 1.32, 0.08); l1.rotation.z = -0.14;
+      const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.7, 0.11), woodMat); l2.position.set(0.7, 1.32, 0.08); l2.rotation.z = 0.14;
+      const l3 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.6, 0.11), woodMat); l3.position.set(0, 1.25, -0.58); l3.rotation.x = 0.34;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.75, 2.05, 0.14), goldMat); frame.position.set(0, 2.0, 0.02); frame.rotation.x = -0.1;
+      const matte = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.82), new THREE.MeshBasicMaterial({ color: 0xfffaf0 })); matte.position.set(0, 2.0, 0.1); matte.rotation.x = -0.1;
+      const picMat = new THREE.MeshBasicMaterial({ color: 0x3b2a4d });
+      loader.load(src, (t) => { t.encoding = THREE.sRGBEncoding; picMat.map = t; picMat.color.set(0xffffff); picMat.needsUpdate = true; });
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(2.26, 1.58), picMat); pic.position.set(0, 2.0, 0.115); pic.rotation.x = -0.1;
+      eg.add(l1, l2, l3, frame, matte, pic);
+      scene.add(eg);
+      colliders.push({ x, z, r: 1.05 });
+      interactables.push({ type: 'photo', id: `photo-${i}`, label: `Photo Easel #${i + 1}`, icon: '🖼️', x, z, rawX: x, rawZ: z, src, index: i, visited: false });
+    });
+
+    // ── Floating Birthday Wish Envelope Stands ──
+    const letterMeshes = [];
+    messages.slice(0, 5).forEach((msg, i) => {
+      const side = i % 2 === 0 ? 1 : -1;
+      const x = side * 3.1, z = 6.2 - i * 3.8;
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 1.02, 12), whiteWoodMat);
+      stand.position.set(x, 0.51, z);
+      const env = new THREE.Mesh(
+        new THREE.BoxGeometry(0.74, 0.5, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xfff6d6, emissive: 0xf59e0b, emissiveIntensity: 0.45 })
+      );
+      env.position.set(x, 1.48, z);
+      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.11, 10), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      seal.rotation.x = Math.PI / 2; seal.position.z = 0.03; env.add(seal);
+      scene.add(stand, env);
+      letterMeshes.push({ mesh: env, baseY: 1.48, phase: i * 1.2 });
+      colliders.push({ x, z, r: 0.65 });
+      interactables.push({ type: 'letter', id: `letter-${i}`, label: `Birthday Note #${i + 1}`, icon: '💌', x, z, rawX: x, rawZ: z, text: msg, index: i, visited: false });
+    });
+
+    interactables.push({ type: 'gift', id: 'cake-main', label: 'Blow Candles & Cut Cake', icon: '🎂', x: 0, z: -13.0, rawX: 0, rawZ: -14.5, visited: false });
+
+    const guideBeacon = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.26, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92 })
+    );
+    scene.add(guideBeacon);
+
+    // ── Stylized Articulated Boy & Girl Characters ──
+    function makeNameSprite(text, colorHex) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(20, 14, 30, 0.8)';
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(14, 10, 228, 44, 22); else ctx.rect(14, 10, 228, 44); ctx.fill();
+      ctx.strokeStyle = colorHex; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 23px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText((text || 'Friend').slice(0, 14), 128, 40);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+      sp.scale.set(1.65, 0.41, 1); return sp;
+    }
+
+    function createCharacter(gender, labelText) {
+      const g = new THREE.Group();
+      const isGirl = gender === 'girl';
+      const skinMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0xfbd8be : 0xf2c8a8, roughness: 0.6 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0x2a1610 : 0x1e1510, roughness: 0.45 });
+      const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pup = new THREE.MeshBasicMaterial({ color: 0x1a1426 });
+      const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.55 });
+
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.48, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; g.add(sh);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: isGirl ? 0xf4d0b6 : 0x1e3a5f, roughness: 0.7 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf6, roughness: 0.4 });
+      function makeLeg(x) {
+        const p = new THREE.Group(); p.position.set(x, 0.62, 0);
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.072, 0.52, 10), legMat); l.position.y = -0.26;
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.3), shoeMat); s.position.set(0, -0.56, 0.06);
+        p.add(l, s); return p;
+      }
+      const legL = makeLeg(-0.14), legR = makeLeg(0.14); g.add(legL, legR);
+
+      const torsoGroup = new THREE.Group(); torsoGroup.position.y = 0.92;
+      if (isGirl) {
+        const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 0.56, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 }));
+        sk.position.y = -0.14;
+        const tp = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.38, 14), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.45 }));
+        tp.position.y = 0.25;
+        const sash = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 6, 18), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
+        sash.rotation.x = Math.PI / 2; sash.position.y = 0.08;
+        torsoGroup.add(sk, tp, sash);
+      } else {
+        const jk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.68, 14), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.52 }));
+        jk.position.y = 0.12;
+        const tee = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+        tee.position.set(0, 0.12, 0.23);
+        torsoGroup.add(jk, tee);
+      }
+      g.add(torsoGroup);
+
+      const slv = new THREE.MeshStandardMaterial({ color: isGirl ? 0xfde68a : 0x14b8a6, roughness: 0.5 });
+      function makeArm(x) {
+        const p = new THREE.Group(); p.position.set(x, 1.32, 0);
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.44, 8), slv); s.position.y = -0.22;
+        const h = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), skinMat); h.position.y = -0.46;
+        p.add(s, h); return p;
+      }
+      const armL = makeArm(isGirl ? -0.29 : -0.34), armR = makeArm(isGirl ? 0.29 : 0.34); g.add(armL, armR);
+
+      const headGroup = new THREE.Group(); headGroup.position.y = 1.68;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 16), skinMat); head.scale.set(1, 1.03, 0.96); headGroup.add(head);
+      [-0.1, 0.1].forEach(ex => {
+        const sc = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), eyeW); sc.position.set(ex, 0.02, 0.235); sc.scale.set(0.95, 1.1, 0.5);
+        const pu = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), pup); pu.position.set(ex, 0.015, 0.258);
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 6), eyeW); sp.position.set(ex + 0.014, 0.032, 0.288);
+        const bl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), blushMat); bl.position.set(ex * 1.45, -0.055, 0.23); bl.scale.set(1.2, 0.6, 0.3);
+        headGroup.add(sc, pu, sp, bl);
+      });
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 12, Math.PI), new THREE.MeshBasicMaterial({ color: 0x9f1239 }));
+      smile.position.set(0, -0.075, 0.252); smile.rotation.z = Math.PI; headGroup.add(smile);
+
+      if (isGirl) {
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.305, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat); ch.position.y = 0.03;
+        const bh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.62, 12), hairMat); bh.position.set(0, -0.18, -0.12);
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 12), new THREE.MeshBasicMaterial({ color: 0xfb7185 })); hat.position.set(0.12, 0.36, 0.0); hat.rotation.z = -0.25;
+        headGroup.add(ch, bh, hat);
+      } else {
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat); ch.position.y = 0.04;
+        const hat = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); hat.position.set(-0.1, 0.36, 0.0); hat.rotation.z = 0.22;
+        headGroup.add(ch, hat);
+      }
+      g.add(headGroup);
+      const tag = makeNameSprite(labelText, isGirl ? '#fbbf24' : '#5eead4'); tag.position.y = 2.42; g.add(tag);
+      g.userData = { legL, legR, armL, armR, headGroup, torsoGroup };
+      return g;
+    }
+
+    const receiver = createCharacter(meta.receiverGender || 'girl', meta.name || 'You');
+    receiver.position.set(-0.62, 0, 12.2); scene.add(receiver);
+    const sender = createCharacter(meta.senderGender || 'boy', meta.sender || 'Bestie');
+    sender.position.set(0.62, 0, 12.3); scene.add(sender);
+
+    // ── Sky Weather Toggle (Golden Sunset ↔ Twilight Party) ──
+    let isNightSky = false;
+    const skyModeBtn = document.getElementById('skyModeBtn');
+    function applySkyMode(night) {
+      isNightSky = night;
+      skyMat.map = night ? skyTexNight : skyTexDay; skyMat.needsUpdate = true;
+      fog.color.setHex(night ? 0x26183b : 0xe89c78);
+      fog.density = night ? 0.014 : 0.0155;
+      ambLight.intensity = night ? 0.48 : 0.78;
+      sunLight.intensity = night ? 0.32 : 1.05;
+      sunLight.color.setHex(night ? 0xa5b4fc : 0xffd08f);
+      sunDisc.material.color.setHex(night ? 0xf8fafc : 0xfff3c4);
+      sunDisc.scale.setScalar(night ? 0.68 : 1);
+      sunHalo.material.color.setHex(night ? 0x93c5fd : 0xffb36b);
+      gazeboLight.intensity = night ? 1.85 : 1.25;
+      cloudMat.opacity = night ? 0.16 : 0.72;
+      skyModeBtn.textContent = night ? '🌙 Twilight' : '🌇 Sunset';
+    }
+    skyModeBtn.addEventListener('click', () => applySkyMode(!isNightSky));
+
+    // ── Controls & Camera ──
+    const keys = {};
+    let frontSelfieCam = false;
+    const camModeBtn = document.getElementById('camModeBtn');
+    function toggleCam() {
+      frontSelfieCam = !frontSelfieCam;
+      camModeBtn.textContent = frontSelfieCam ? '📷 Follow' : '📷 Selfie';
+    }
+    camModeBtn.addEventListener('click', toggleCam);
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyE' && currentTarget && viewModal.classList.contains('hidden')) openInteract(currentTarget);
+      if (e.code === 'KeyC') toggleCam();
+      if (e.code === 'Escape') closeModal();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    document.querySelectorAll('.pad-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      const set = (v) => { keys['PAD_' + dir] = v; };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); });
+      btn.addEventListener('pointerup', () => set(false));
+      btn.addEventListener('pointerleave', () => set(false));
+      btn.addEventListener('pointercancel', () => set(false));
+    });
+
+    let yaw = 0, dragging = false, lastX = 0;
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      yaw -= (e.clientX - lastX) * 0.0055; lastX = e.clientX;
+    });
+
+    // ── Chime ──
+    let audioCtx = null;
+    function chime(freq = 660, dur = 0.45) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.4, audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(0.055, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    // ── HUD, Guide & Modal ──
+    const hudPhotos = document.getElementById('hudPhotos');
+    const hudLetters = document.getElementById('hudLetters');
+    const hudGift = document.getElementById('hudGift');
+    const guideText = document.getElementById('guideText');
+    const totalP = interactables.filter(o => o.type === 'photo').length;
+    const totalL = interactables.filter(o => o.type === 'letter').length;
+    let guideTarget = null, candlesBlown = false, celebrateTimer = 0;
+    function getNext() { return interactables.find(o => !o.visited && o.type !== 'gift') || interactables.find(o => !o.visited) || null; }
+    function updateHUD() {
+      hudPhotos.textContent = `${interactables.filter(o => o.type === 'photo' && o.visited).length}/${totalP}`;
+      hudLetters.textContent = `${interactables.filter(o => o.type === 'letter' && o.visited).length}/${totalL}`;
+      hudGift.textContent = candlesBlown ? 'Wished ✓' : 'Lit';
+      guideTarget = getNext();
+      guideText.textContent = guideTarget ? `Next: ${guideTarget.label}` : 'All explored! 🎉';
+    }
+    document.getElementById('guideBtn').addEventListener('click', () => {
+      guideTarget = getNext();
+      if (!guideTarget) { if (window.confetti) confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } }); return; }
+      yaw = Math.atan2(-(guideTarget.rawX - receiver.position.x), -(guideTarget.rawZ - receiver.position.z));
+      chime(740, 0.25);
+    });
+    updateHUD();
+
+    const viewModal = document.getElementById('viewModal');
+    const modalBody = document.getElementById('modalBody');
+    function openInteract(item) {
+      item.visited = true;
+      modalBody.innerHTML = '';
+      if (item.type === 'photo') {
+        chime(660, 0.45);
+        const img = document.createElement('img'); img.src = item.src; img.className = 'w-full max-h-[64vh] object-contain bg-black';
+        const cap = document.createElement('div'); cap.className = 'p-5 text-center space-y-1.5';
+        cap.innerHTML = `<p class="text-[10px] uppercase tracking-[0.26em] text-amber-300 font-bold">Garden Easel #${item.index + 1}</p><p class="text-sm text-amber-50/85">A favorite moment hanging under the sunset sky.</p>`;
+        if (meta.galleryLink) {
+          const a = document.createElement('a'); a.href = meta.galleryLink; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'inline-block mt-1 text-[11px] text-amber-200 underline'; a.textContent = 'Open Full Album ↗';
+          cap.appendChild(a);
+        }
+        modalBody.append(img, cap);
+      } else if (item.type === 'letter') {
+        chime(700, 0.45);
+        const wrap = document.createElement('div'); wrap.className = 'note-card p-8 sm:p-10 text-[#382112] space-y-4';
+        const h = document.createElement('p'); h.className = 'text-[10px] uppercase tracking-[0.3em] text-amber-700 font-bold'; h.textContent = `Birthday Wish #${item.index + 1}`;
+        const p = document.createElement('p'); p.className = 'font-hand text-xl sm:text-2xl leading-relaxed text-[#2f163b]'; p.textContent = item.text;
+        const sig = document.createElement('p'); sig.className = 'font-display text-xs uppercase tracking-[0.18em] text-rose-600 pt-3 border-t border-amber-500/25'; sig.textContent = `— ${meta.sender}`;
+        wrap.append(h, p, sig); modalBody.appendChild(wrap);
+      } else if (item.type === 'gift') {
+        candlesBlown = true; celebrateTimer = 3.2;
+        candleFlames.forEach(f => { f.visible = false; });
+        cakeGlow.visible = false;
+        bdaySlice.visible = true;
+        burstCakeSparks();
+        chime(880, 0.7);
+        if (window.confetti) confetti({ particleCount: 150, spread: 95, origin: { y: 0.55 }, colors: ['#fde68a', '#fb7185', '#93c5fd', '#c4b5fd', '#ffffff'] });
+        const img = document.createElement('img'); img.src = giftImg; img.className = 'w-full max-h-[52vh] object-contain bg-black/90 p-4';
+        const cap = document.createElement('div'); cap.className = 'p-6 text-center space-y-2';
+        const t = document.createElement('h3'); t.className = 'font-display text-2xl font-bold text-amber-200'; t.textContent = `Cake Cut & Wish Made! Happy Birthday ${meta.name}! 🎂`;
+        const p = document.createElement('p'); p.className = 'font-hand text-lg text-amber-50/90'; p.textContent = meta.promise;
+        cap.append(t, p); modalBody.append(img, cap);
+      }
+      updateHUD();
+      viewModal.classList.remove('hidden'); viewModal.classList.add('flex');
+    }
+    function closeModal() { viewModal.classList.add('hidden'); viewModal.classList.remove('flex'); }
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    viewModal.addEventListener('click', (e) => { if (e.target === viewModal) closeModal(); });
+
+    const interactPrompt = document.getElementById('interactPrompt');
+    const interactIcon = document.getElementById('interactIcon');
+    const interactText = document.getElementById('interactText');
+    let currentTarget = null;
+    document.getElementById('interactBtn').addEventListener('click', () => { if (currentTarget) openInteract(currentTarget); });
+
+    const bgMusic = document.getElementById('bg-music');
+    const musicLabel = document.getElementById('musicLabel');
+    const musicBtn = document.getElementById('musicBtn');
+    document.getElementById('startWalkBtn').addEventListener('click', () => {
+      document.getElementById('introOverlay').classList.add('started');
+      chime(587.33, 0.6);
+      if (bgMusic) bgMusic.play().then(() => { if (musicLabel) musicLabel.textContent = '❚❚ Pause'; }).catch(() => {});
+    });
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicLabel.textContent = '❚❚ Pause'; }).catch(() => {});
+        else { bgMusic.pause(); musicLabel.textContent = '♪ Play Music'; }
+      });
+    }
+
+    // Mini-Map
+    const mm = document.getElementById('minimap'), mCtx = mm.getContext('2d');
+    function drawMinimap() {
+      mCtx.clearRect(0, 0, 96, 96);
+      const mx = (x) => (x / 18) * 38 + 48;
+      const mz = (z) => ((z + 2) / 18) * 38 + 48;
+      mCtx.beginPath(); mCtx.arc(48, 48, 39, 0, Math.PI * 2);
+      mCtx.fillStyle = 'rgba(78, 138, 69, 0.32)'; mCtx.fill();
+      mCtx.strokeStyle = 'rgba(255,224,178,0.28)'; mCtx.stroke();
+      interactables.forEach(it => {
+        if (guideTarget && it.id === guideTarget.id) {
+          mCtx.beginPath(); mCtx.arc(mx(it.rawX), mz(it.rawZ), 6.2, 0, Math.PI * 2);
+          mCtx.strokeStyle = '#fde047'; mCtx.lineWidth = 1.5; mCtx.stroke();
+        }
+        mCtx.beginPath(); mCtx.arc(mx(it.rawX), mz(it.rawZ), it.type === 'gift' ? 4.5 : 3, 0, Math.PI * 2);
+        mCtx.fillStyle = it.visited ? '#34d399' : (it.type === 'gift' ? '#fbbf24' : (it.type === 'letter' ? '#fb7185' : '#7dd3fc'));
+        mCtx.fill();
+      });
+      mCtx.beginPath(); mCtx.arc(mx(sender.position.x), mz(sender.position.z), 3.4, 0, Math.PI * 2); mCtx.fillStyle = '#5eead4'; mCtx.fill();
+      mCtx.beginPath(); mCtx.arc(mx(receiver.position.x), mz(receiver.position.z), 4.0, 0, Math.PI * 2); mCtx.fillStyle = '#fbbf24'; mCtx.fill();
+    }
+
+    // ── Zero-Alloc Render Loop ──
+    const _camTarget = new THREE.Vector3();
+    const clock = new THREE.Clock();
+    let walkPhase = 0, lastMapTick = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+      if (keys['KeyQ'] || keys['PAD_tl']) yaw += dt * 1.9;
+      if ((keys['KeyE'] && !currentTarget) || keys['PAD_tr']) yaw -= dt * 1.9;
+
+      let fwd = 0, strafe = 0;
+      if (keys['KeyW'] || keys['ArrowUp'] || keys['PAD_f']) fwd += 1;
+      if (keys['KeyS'] || keys['ArrowDown'] || keys['PAD_b']) fwd -= 1;
+      if (keys['KeyA'] || keys['ArrowLeft'] || keys['PAD_l']) strafe -= 1;
+      if (keys['KeyD'] || keys['ArrowRight'] || keys['PAD_r']) strafe += 1;
+
+      const moving = (fwd !== 0 || strafe !== 0) && viewModal.classList.contains('hidden');
+      if (moving) {
+        const sp = 5.6 * dt, len = Math.hypot(fwd, strafe); fwd /= len; strafe /= len;
+        const dx = (-Math.sin(yaw) * fwd + Math.cos(yaw) * strafe) * sp;
+        const dz = (-Math.cos(yaw) * fwd - Math.sin(yaw) * strafe) * sp;
+        receiver.position.x += dx; receiver.position.z += dz;
+        // Soft circular outdoor garden boundary centered at (0, -2)
+        const bx = receiver.position.x, bz = receiver.position.z + 2;
+        const br = Math.hypot(bx, bz);
+        if (br > 16.5) { receiver.position.x = (bx / br) * 16.5; receiver.position.z = (bz / br) * 16.5 - 2; }
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i], ox = receiver.position.x - c.x, oz = receiver.position.z - c.z, d = Math.hypot(ox, oz);
+          if (d < c.r && d > 0.001) { receiver.position.x = c.x + (ox / d) * c.r; receiver.position.z = c.z + (oz / d) * c.r; }
+        }
+        receiver.rotation.y = Math.atan2(dx, dz);
+        walkPhase += dt * 10; const sw = Math.sin(walkPhase);
+        receiver.userData.legL.rotation.x = sw * 0.55; receiver.userData.legR.rotation.x = -sw * 0.55;
+        receiver.userData.armL.rotation.x = -sw * 0.45; receiver.userData.armR.rotation.x = sw * 0.45;
+      } else {
+        receiver.userData.legL.rotation.x *= 0.8; receiver.userData.legR.rotation.x *= 0.8;
+        receiver.userData.armL.rotation.x *= 0.8; receiver.userData.armR.rotation.x *= 0.8;
+        if (frontSelfieCam) receiver.rotation.y = yaw + Math.PI;
+      }
+
+      const tx = receiver.position.x + Math.cos(yaw) * 1.25;
+      const tz = receiver.position.z - Math.sin(yaw) * 1.25 + 0.12;
+      const sdx = tx - sender.position.x, sdz = tz - sender.position.z, sd = Math.hypot(sdx, sdz);
+      if (sd > 0.12) {
+        sender.position.x += sdx * dt * 4; sender.position.z += sdz * dt * 4;
+        sender.rotation.y = Math.atan2(sdx, sdz);
+        const ssw = Math.sin(walkPhase + 0.7);
+        sender.userData.legL.rotation.x = ssw * 0.45; sender.userData.legR.rotation.x = -ssw * 0.45;
+        sender.userData.armL.rotation.x = -ssw * 0.35; sender.userData.armR.rotation.x = ssw * 0.35;
+      } else {
+        sender.userData.legL.rotation.x *= 0.8; sender.userData.legR.rotation.x *= 0.8;
+        sender.userData.armL.rotation.x *= 0.8; sender.userData.armR.rotation.x *= 0.8;
+        if (frontSelfieCam) sender.rotation.y = yaw + Math.PI;
+      }
+
+      if (celebrateTimer > 0) celebrateTimer -= dt;
+      const jump = celebrateTimer > 0 ? Math.abs(Math.sin(t * 9.5)) * 0.34 : 0;
+      [receiver, sender].forEach((ch, idx) => {
+        const b = Math.sin(t * 2.4 + idx) * 0.018;
+        ch.position.y = jump;
+        ch.userData.torsoGroup.position.y = 0.92 + b;
+        ch.userData.headGroup.position.y = 1.68 + b;
+      });
+      sparkPool.forEach(s => {
+        if (!s.visible) return;
+        s.userData.life -= dt;
+        if (s.userData.life <= 0) { s.visible = false; return; }
+        s.position.x += s.userData.vx * dt; s.position.y += s.userData.vy * dt; s.position.z += s.userData.vz * dt;
+        s.userData.vy -= 4.2 * dt; s.material.opacity = Math.min(1, s.userData.life);
+      });
+
+      const midX = (receiver.position.x + sender.position.x) * 0.5;
+      const midZ = (receiver.position.z + sender.position.z) * 0.5;
+      const sign = frontSelfieCam ? -1 : 1, dist = frontSelfieCam ? 3.5 : 5.2, camY = frontSelfieCam ? 2.0 : 2.85;
+      _camTarget.set(midX + Math.sin(yaw) * dist * sign, camY, midZ + Math.cos(yaw) * dist * sign);
+      camera.position.lerp(_camTarget, 0.12);
+      const look = frontSelfieCam ? 0 : 1.5;
+      camera.lookAt(midX - Math.sin(yaw) * look, frontSelfieCam ? 1.55 : 1.65, midZ - Math.cos(yaw) * look);
+
+      // Animate outdoor atmosphere
+      clouds.forEach((cl, i) => { cl.position.x += dt * (0.45 + (i % 3) * 0.15); if (cl.position.x > 42) cl.position.x = -42; });
+      balloons.forEach(bl => { bl.position.y = bl.userData.baseY + Math.sin(t * bl.userData.speed + bl.userData.phase) * 0.45; });
+      if (!candlesBlown) {
+        candleFlames.forEach((f, i) => { f.scale.y = 1.45 + Math.sin(t * 14 + i * 2.1) * 0.28; });
+        cakeGlow.scale.setScalar(0.95 + Math.sin(t * 9) * 0.08);
+      } else if (bdaySlice.position.z < 0.85) {
+        bdaySlice.position.z += dt * 0.55;
+      }
+      letterMeshes.forEach(l => { l.mesh.position.y = l.baseY + Math.sin(t * 2 + l.phase) * 0.14; l.mesh.rotation.y += dt * 0.85; });
+      motes.position.y = Math.sin(t * 0.4) * 0.25;
+
+      if (guideTarget) {
+        guideBeacon.visible = true;
+        guideBeacon.position.set(guideTarget.rawX, (guideTarget.type === 'gift' ? 4.1 : guideTarget.type === 'photo' ? 3.6 : 2.45) + Math.sin(t * 3.5) * 0.16, guideTarget.rawZ);
+        guideBeacon.rotation.y += dt * 2.2;
+      } else guideBeacon.visible = false;
+
+      let nearest = null, bestD = 3.5;
+      interactables.forEach(it => {
+        const d = Math.hypot(receiver.position.x - it.x, receiver.position.z - it.z);
+        if (d < bestD) { bestD = d; nearest = it; }
+      });
+      currentTarget = nearest;
+      if (nearest && viewModal.classList.contains('hidden')) {
+        interactIcon.textContent = nearest.icon; interactText.textContent = nearest.label;
+        interactPrompt.classList.remove('hidden');
+      } else interactPrompt.classList.add('hidden');
+
+      if (t - lastMapTick > 0.1) { drawMinimap(); lastMapTick = t; }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

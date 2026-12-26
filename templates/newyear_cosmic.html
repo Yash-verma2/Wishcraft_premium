@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} — 3D Pop-Up Lantern Diorama 2027</title>
+
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16x16.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Kalam:wght@300;400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; font-family: 'Plus Jakarta Sans', sans-serif; color: #f4f6ff; overflow-x: hidden; }
+    body {
+      background:
+        radial-gradient(ellipse 75% 58% at 50% 42%, rgba(125, 211, 252, 0.14), transparent 65%),
+        radial-gradient(circle at 80% 22%, rgba(251, 191, 36, 0.14), transparent 45%),
+        linear-gradient(160deg, #0b132b 0%, #060b1d 55%, #030612 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 12px 96px;
+    }
+
+    .font-hand { font-family: 'Kalam', cursive; }
+    .font-ed { font-family: 'Instrument Serif', serif; }
+
+    .handmade-navy {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(255, 214, 130, 0.18), transparent 55%),
+        linear-gradient(165deg, #16244a 0%, #0d1733 60%, #080f24 100%);
+    }
+    .cream-cotton {
+      background:
+        linear-gradient(to bottom, rgba(24, 42, 86, 0.05) 1px, transparent 1px),
+        #f5f3ec;
+      background-size: 100% 27px;
+    }
+    .silver-foil {
+      background: linear-gradient(120deg, #9fb4d8 0%, #ffffff 30%, #c9d8f2 55%, #ffffff 78%, #8ea4c9 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    /* 3D Pop-Up Diorama Stage */
+    .popup-stage {
+      perspective: 2100px;
+      position: relative; z-index: 10;
+      width: 100%; max-width: 560px; height: 590px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .popup-card {
+      position: relative;
+      width: 390px; height: 270px;
+      transform-style: preserve-3d;
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotateX(22deg) rotateZ(-3deg);
+    }
+    .popup-card.open {
+      transform: translateY(125px) rotateX(20deg) rotateZ(0deg);
+    }
+
+    .card-bottom {
+      position: absolute; inset: 0;
+      border-radius: 6px 6px 14px 14px;
+      box-shadow: 0 2px 0 #d5d2c7, 0 4px 0 #f0ede4, 0 26px 60px rgba(0, 0, 0, 0.78), inset 0 12px 24px rgba(15, 25, 58, 0.14);
+      padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between;
+      color: #162344;
+    }
+
+    .card-top-hinge {
+      position: absolute; inset: 0;
+      transform-origin: top center; transform-style: preserve-3d;
+      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer; z-index: 6;
+    }
+    .popup-card.open .card-top-hinge { transform: rotateX(106deg); }
+
+    .top-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 14px 14px 6px 6px; overflow: hidden;
+    }
+    .top-front {
+      border: 1.5px solid rgba(196, 216, 255, 0.45);
+      box-shadow: inset 0 0 0 8px #0f1b38, inset 0 0 0 9px rgba(255, 216, 130, 0.5), 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+    .top-inner { transform: rotateX(180deg); border-radius: 6px 6px 14px 14px; }
+
+    /* ══ 3-TIER PAPER-CUT 3D DIORAMA POPPING OUT OF THE FOLD! ══ */
+    .diorama {
+      position: absolute; inset: 0;
+      transform-style: preserve-3d; pointer-events: none; z-index: 9;
+    }
+    .dio-layer {
+      position: absolute; left: 50%; top: 0;
+      transform-origin: bottom center;
+      opacity: 0;
+      transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+    }
+
+    /* Back Moon & Mountain Arch */
+    .dio-moon {
+      width: 260px; height: 155px;
+      margin-left: -130px; top: -155px;
+      border-radius: 150px 150px 0 0;
+      background: linear-gradient(to bottom, #1f3366, #0f1d42);
+      border: 2px solid rgba(253, 230, 138, 0.5);
+      box-shadow: 0 -10px 45px rgba(125, 211, 252, 0.25);
+      display: flex; align-items: flex-start; justify-content: center; padding-top: 18px;
+      transform: rotateX(-90deg) translateZ(6px) scale(0.2);
+      transition-delay: 0.2s;
+    }
+    .popup-card.open .dio-moon {
+      opacity: 1;
+      transform: rotateX(-18deg) translateZ(16px) scale(1);
+    }
+
+    /* 3 Floating 3D Sky Lanterns on staggered depths */
+    .dio-lanterns {
+      width: 280px; margin-left: -140px; top: -175px;
+      display: flex; justify-content: space-around; align-items: flex-end;
+      transform: translateY(80px) translateZ(60px) scale(0.15);
+      transition-delay: 0.42s;
+    }
+    .popup-card.open .dio-lanterns {
+      opacity: 1;
+      transform: translateY(0) translateZ(66px) scale(1);
+    }
+    .mini-l {
+      border-radius: 14px 14px 18px 18px;
+      background: radial-gradient(circle at 50% 60%, #fffbe6 0%, #ffd275 45%, #ff8f2c 92%);
+      box-shadow: 0 0 32px rgba(255, 190, 82, 0.9), 0 0 0 2px rgba(255,246,204,0.85);
+      display: flex; align-items: center; justify-content: center;
+      color: #4f2005; font-weight: 800;
+      animation: bobL 2.8s ease-in-out infinite;
+    }
+    @keyframes bobL {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+
+    /* Front Glowing 2027 Ribbon Bridge */
+    .dio-bridge {
+      width: 230px; margin-left: -115px; top: -38px;
+      padding: 6px 12px; border-radius: 999px;
+      background: linear-gradient(90deg, #fbbf24, #fef08a, #fb923c);
+      color: #241203; text-align: center;
+      font-weight: 800; font-size: 11px; letter-spacing: 0.22em;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.5), 0 0 24px rgba(251,191,36,0.5);
+      transform: translateY(30px) translateZ(95px) scale(0.2);
+      transition-delay: 0.56s;
+    }
+    .popup-card.open .dio-bridge {
+      opacity: 1;
+      transform: translateY(0) translateZ(98px) scale(1);
+    }
+
+    /* Flying Sky Lantern Wish */
+    .sky-lantern {
+      position: fixed; bottom: -80px; z-index: 6; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center;
+      animation: flySky linear forwards;
+    }
+    @keyframes flySky {
+      0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+      12% { opacity: 0.96; }
+      100% { transform: translate(var(--sway), -116vh) scale(0.45); opacity: 0; }
+    }
+
+    @media (max-width: 480px) {
+      .popup-stage { height: 500px; }
+      .popup-card { width: 320px; height: 240px; transform: rotateX(16deg) rotateZ(-2deg); }
+      .popup-card.open { transform: translateY(108px) rotateX(16deg) rotateZ(0deg) scale(0.88); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="relative z-20 text-center mb-1 space-y-1">
+    <p class="text-[10px] uppercase tracking-[0.42em] text-sky-300/85 font-semibold">3D Diorama Pop-Up Lantern Card • 2027</p>
+    <p class="text-xs text-slate-300/70">Open the card to pop up 3 glowing sky lanterns &amp; a moon arch!</p>
+  </div>
+
+  <!-- 3D Diorama Pop-Up Card -->
+  <div class="popup-stage">
+    <div id="popupCard" class="popup-card">
+
+      <!-- 3-TIER POP-UP DIORAMA -->
+      <div class="diorama">
+        <div class="dio-layer dio-moon">
+          <span class="text-4xl drop-shadow-[0_0_24px_rgba(255,245,190,0.9)]">🌙</span>
+        </div>
+        <div class="dio-layer dio-lanterns">
+          <div class="mini-l w-12 h-14 text-xs" style="animation-delay:0s">✦</div>
+          <div class="mini-l w-16 h-20 text-lg font-ed italic mb-7" style="animation-delay:0.4s">{{ ny_year | default('2027') }}</div>
+          <div class="mini-l w-11 h-14 text-xs" style="animation-delay:0.8s">✦</div>
+        </div>
+        <div class="dio-layer dio-bridge">HAPPY NEW YEAR {{ ny_year | default('2027') }}</div>
+      </div>
+
+      <!-- BOTTOM BASE (Shayari + Gift) -->
+      <div class="card-bottom cream-cotton">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[8px] uppercase tracking-[0.28em] text-indigo-900/60 font-bold">Under One Sky</p>
+            <h3 class="font-ed italic text-2xl text-indigo-950 leading-none">Dear {{ name }},</h3>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-indigo-950 text-amber-200 text-[8px] font-bold uppercase tracking-widest">{{ ny_date_stamp | default('01 JAN 2027') }}</span>
+        </div>
+        <div class="my-auto py-1 text-center">
+          <p id="shayariText" class="font-hand text-[14px] leading-[1.52] text-[#1a2952] whitespace-pre-line min-h-[76px]"></p>
+          {% if ny_promise %}
+          <p class="text-[9px] font-hand text-amber-800/85 mt-1">✦ {{ ny_promise }}</p>
+          {% endif %}
+          {% if sender_name %}
+          <p class="text-[10px] font-ed italic text-indigo-900/70 mt-0.5">— {{ sender_name }}</p>
+          {% endif %}
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-indigo-900/15">
+          <div class="flex items-center gap-2">
+            <button type="button" id="prevNote" class="w-6 h-6 rounded-full border border-indigo-900/25 bg-white text-indigo-900 text-xs hover:bg-indigo-950 hover:text-white transition-colors">←</button>
+            <span id="noteCount" class="text-[9px] font-bold uppercase tracking-wider text-indigo-900/60">1/3</span>
+            <button type="button" id="nextNote" class="w-6 h-6 rounded-full border border-indigo-900/25 bg-white text-indigo-900 text-xs hover:bg-indigo-950 hover:text-white transition-colors">→</button>
+          </div>
+          <button type="button" id="giftBtn" class="relative w-12 h-12 rounded-lg overflow-hidden border-2 border-amber-400 shadow-md shrink-0">
+            <img src="{{ gift_image }}" alt="Gift" class="w-full h-full object-cover">
+            <span id="giftLid" class="absolute inset-0 bg-[#14234a] flex items-center justify-center text-base transition-opacity duration-500">🎁</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TOP HINGED COVER -->
+      <div class="card-top-hinge" id="topLeaf">
+        <div class="top-face top-front handmade-navy flex flex-col items-center justify-between p-6 text-center">
+          <div class="text-sky-200/70 text-xs tracking-[0.4em]">✦ · ☾ · ✦</div>
+          <div>
+            <div class="text-3xl mb-1 drop-shadow-[0_0_16px_rgba(255,212,115,0.85)]">🏮</div>
+            <h1 class="font-ed italic text-4xl silver-foil leading-none">Happy New Year</h1>
+            <p class="text-[11px] uppercase tracking-[0.34em] text-amber-200/90 mt-2 font-semibold">{{ ny_relation | default('Best Friend') }} • {{ name }}</p>
+          </div>
+          <span class="px-4 py-1 rounded-full bg-white/10 border border-amber-200/40 text-[9px] uppercase tracking-[0.26em] text-amber-100">Tap To Pop Open ↑</span>
+        </div>
+        <div class="top-face top-inner handmade-navy p-5 flex flex-col items-center justify-between text-center">
+          <p class="text-[9px] uppercase tracking-[0.3em] text-sky-200/80">{{ title }}</p>
+          <div class="flex items-center gap-3">
+            <div class="w-32 h-32 p-1.5 pb-4 bg-white rounded shadow-xl -rotate-2">
+              <img id="skyPhoto" src="{{ main_image }}" alt="{{ name }}" class="w-full h-full object-cover">
+            </div>
+            <div id="skyThumbs" class="flex flex-col gap-1.5"></div>
+          </div>
+          {% if gallery_link %}
+          <a href="{{ gallery_link }}" target="_blank" rel="noopener" class="text-[9px] uppercase tracking-[0.25em] text-amber-200 hover:underline">View Starlight Album ↗</a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Interactive Wish Lantern Sender -->
+  <form id="wishForm" class="relative z-20 flex items-center gap-2 mt-4 w-full max-w-md px-2">
+    <input id="wishInput" type="text" maxlength="50" placeholder="Write a 2027 wish & send a sky lantern..."
+      class="flex-1 px-4 py-2.5 rounded-full bg-white/10 border border-sky-200/25 text-xs text-white placeholder:text-slate-300/60 focus:outline-none focus:border-amber-300">
+    <button type="submit"
+      class="px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 text-xs font-bold uppercase tracking-wider shrink-0 hover:brightness-110">
+      Fly 🏮
+    </button>
+  </form>
+
+  <!-- Buttons -->
+  <div class="relative z-20 flex flex-wrap items-center justify-center gap-3 mt-3">
+    <button id="openPopupBtn" type="button"
+      class="px-6 py-2 rounded-full border border-amber-300/50 bg-amber-300/15 text-amber-100 text-xs font-bold uppercase tracking-[0.18em] hover:bg-amber-300/25 transition-colors">
+      Open 3D Pop-Up Card
+    </button>
+  </div>
+
+  <!-- Music -->
+  <div class="fixed bottom-4 right-4 z-40">
+    {% if music and 'spotify.com' in music %}
+      <div class="rounded-2xl p-1 bg-slate-950/70 backdrop-blur-xl border border-sky-300/30 w-60 shadow-2xl overflow-hidden">
+        <iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media" class="rounded-xl"></iframe>
+      </div>
+    {% else %}
+      <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+      <button id="musicBtn" type="button" class="px-4 py-2.5 rounded-full bg-[#0c1630]/90 backdrop-blur-xl border border-sky-300/40 text-amber-100 text-[10px] font-bold uppercase tracking-[0.2em] shadow-xl">
+        <span id="musicLabel">♪ Play Music</span>
+      </button>
+    {% endif %}
+  </div>
+
+  <script type="application/json" id="messages-data">{{ messages | tojson }}</script>
+  <script type="application/json" id="gallery-data">{{ gallery_images | tojson }}</script>
+  <script type="application/json" id="main-image-data">{{ main_image | tojson }}</script>
+
+  <script>
+    const userMsgs = JSON.parse(document.getElementById('messages-data').textContent || '[]');
+    const defaults = [
+      "Sitare bhi chamkein, chaand bhi muskuraaye,\n2027 mein tumhari zindagi mein bas khushiyan aaye!\nHappy New Year 🏮✨",
+      "Har raat ke baad ek naya savera aata hai,\nDosti ka yeh rishta har saal aur gehra ho jaata hai! 🌙",
+      "Dua hai meri naye saal mein har khwaab poora ho,\nMuskaan na rukke kabhi, har din sunhera ho! ✦"
+    ];
+    const notes = userMsgs.length ? [...userMsgs, ...defaults] : defaults;
+    const gallery = JSON.parse(document.getElementById('gallery-data').textContent || '[]');
+    const mainImg = JSON.parse(document.getElementById('main-image-data').textContent || '""');
+    const photos = gallery.length ? gallery : [mainImg];
+
+    const popup = document.getElementById('popupCard');
+    const openBtn = document.getElementById('openPopupBtn');
+    const bgMusic = document.getElementById('bg-music');
+    const musicLabel = document.getElementById('musicLabel');
+
+    let audioCtx = null;
+    function windChime() {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        [784, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine'; osc.frequency.value = f;
+          const t = audioCtx.currentTime + i * 0.1;
+          g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + 1);
+        });
+      } catch (e) {}
+    }
+
+    function launchLantern(text = '') {
+      const el = document.createElement('div');
+      el.className = 'sky-lantern';
+      el.style.left = `${Math.random() * 82 + 9}vw`;
+      el.style.setProperty('--sway', `${(Math.random() - 0.5) * 140}px`);
+      el.style.animationDuration = `${Math.random() * 4 + 7}s`;
+      const glow = document.createElement('div');
+      glow.className = 'mini-l w-9 h-11 text-[10px]';
+      glow.textContent = '✦';
+      el.appendChild(glow);
+      if (text) {
+        const tag = document.createElement('div');
+        tag.className = 'mt-1.5 px-2.5 py-0.5 rounded-full bg-black/55 border border-amber-200/40 text-[10px] text-amber-100 max-w-[160px] truncate';
+        tag.textContent = text;
+        el.appendChild(tag);
+      }
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 12000);
+    }
+
+    function setOpen(open) {
+      popup.classList.toggle('open', open);
+      openBtn.textContent = open ? 'Close Card' : 'Open 3D Pop-Up Card';
+      if (open) {
+        windChime();
+        for (let i = 0; i < 8; i++) setTimeout(() => launchLantern(), i * 220);
+        if (bgMusic && bgMusic.paused) bgMusic.play().then(() => { if (musicLabel) musicLabel.textContent = '❚❚ Pause Music'; }).catch(() => {});
+      }
+    }
+    document.getElementById('topLeaf').addEventListener('click', () => setOpen(!popup.classList.contains('open')));
+    openBtn.addEventListener('click', () => setOpen(!popup.classList.contains('open')));
+
+    document.getElementById('wishForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('wishInput');
+      launchLantern(inp.value.trim() || 'Happy 2027 ✨');
+      windChime();
+      inp.value = '';
+    });
+
+    // Typewriter Shayari
+    let idx = 0, tw = null;
+    const textEl = document.getElementById('shayariText');
+    const countEl = document.getElementById('noteCount');
+    function showNote() {
+      clearInterval(tw);
+      const full = notes[idx];
+      countEl.textContent = `${idx + 1}/${notes.length}`;
+      textEl.textContent = '';
+      let p = 0;
+      tw = setInterval(() => {
+        textEl.textContent = full.slice(0, ++p);
+        if (p >= full.length) clearInterval(tw);
+      }, 22);
+    }
+    document.getElementById('prevNote').addEventListener('click', (e) => { e.stopPropagation(); idx = (idx - 1 + notes.length) % notes.length; showNote(); });
+    document.getElementById('nextNote').addEventListener('click', (e) => { e.stopPropagation(); idx = (idx + 1) % notes.length; showNote(); });
+    showNote();
+
+    // Thumbnails
+    const thumbs = document.getElementById('skyThumbs');
+    const skyPhoto = document.getElementById('skyPhoto');
+    photos.slice(0, 3).forEach((src) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'w-10 h-10 p-0.5 bg-white rounded shadow hover:scale-110 transition-transform';
+      const im = document.createElement('img');
+      im.src = src; im.alt = 'Photo'; im.className = 'w-full h-full object-cover rounded-sm';
+      b.appendChild(im);
+      b.addEventListener('click', (e) => { e.stopPropagation(); skyPhoto.src = src; });
+      thumbs.appendChild(b);
+    });
+
+    // Gift
+    let g = false;
+    document.getElementById('giftBtn').addEventListener('click', (e) => {
+      e.stopPropagation(); g = !g;
+      document.getElementById('giftLid').style.opacity = g ? '0' : '1';
+      if (g) { windChime(); for (let i = 0; i < 6; i++) setTimeout(() => launchLantern(), i * 160); }
+    });
+
+    // Music
+    const musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicLabel.textContent = '❚❚ Pause Music'; }).catch(() => {});
+        else { bgMusic.pause(); musicLabel.textContent = '♪ Play Music'; }
+      });
+    }
+  </script>
+</body>
+</html>

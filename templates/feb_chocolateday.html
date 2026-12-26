@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title }} — Happy Chocolate Day</title>
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 20%, #5c2d1e, #1f0d08 72%); color: #fff6ed; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-choco { font-family: 'Fredoka', sans-serif; }
+    .font-hand { font-family: 'Kalam', cursive; }
+    .truffle-box { background: linear-gradient(155deg, #431c11, #261009); border: 2px solid rgba(251,191,36,0.45); box-shadow: 0 28px 70px rgba(0,0,0,0.55); }
+    .choco-slot { background: radial-gradient(circle at 30% 30%, #7c3f2c, #3d180e); border: 1px solid rgba(253,224,71,0.3); transition: transform 0.25s ease, opacity 0.3s ease; }
+    .choco-slot:hover { transform: scale(1.06); }
+    .choco-slot.eaten { background: rgba(255,235,205,0.08); border-style: dashed; opacity: 0.7; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-4 py-10">
+  {% if music and 'spotify.com' in music %}
+    <div class="fixed top-4 right-4 z-40 rounded-xl overflow-hidden shadow-xl w-56"><iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media"></iframe></div>
+  {% else %}
+    <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+    <button id="musicBtn" type="button" class="fixed top-4 right-4 z-40 px-4 py-2 rounded-full bg-black/50 backdrop-blur-md border border-amber-300/35 text-[11px] font-bold uppercase tracking-widest text-amber-100">♪ Play</button>
+  {% endif %}
+
+  <main class="w-full max-w-xl text-center space-y-6">
+    <p class="text-[11px] font-bold uppercase tracking-[0.42em] text-amber-300">9 February • Chocolate Day</p>
+    <h1 class="font-choco text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-orange-100 to-rose-200">{{ title }}</h1>
+    <p class="text-sm text-amber-100/80">Sweetest box for <span class="font-bold text-amber-200">{{ name }}</span> • From <span class="font-bold text-orange-200">{{ sender_name | default('Your Sweetest Person') }}</span></p>
+
+    <section class="truffle-box rounded-[2rem] p-6 sm:p-8 space-y-5">
+      <div class="flex items-center justify-between text-xs font-bold uppercase tracking-[0.18em] text-amber-200/85">
+        <span>Tap chocolates to reveal notes!</span>
+        <span id="chocoCount">0 / 6</span>
+      </div>
+
+      <div id="chocoGrid" class="grid grid-cols-3 gap-3 sm:gap-4"></div>
+
+      <div class="min-h-[92px] p-5 rounded-2xl bg-[#fff8ee] text-[#3f1c11] shadow-inner flex flex-col items-center justify-center">
+        <p id="chocoNote" class="font-hand text-xl sm:text-2xl leading-relaxed">Pick any chocolate from the box above 🍫</p>
+      </div>
+
+      <div id="surpriseRow" class="pt-1 space-y-4">
+        <div class="flex items-center justify-center gap-4">
+          <img src="{{ main_image }}" alt="Sweet Memory" class="w-20 h-20 rounded-2xl object-cover border-2 border-amber-300/60 shadow-lg">
+          <div class="text-left">
+            <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-amber-300">Sweet Promise</p>
+            <p class="font-hand text-lg text-amber-50">{{ ny_promise | default('Your favorite chocolate treat is officially on me!') }}</p>
+          </div>
+        </div>
+        <button id="giftBtn" type="button" class="px-7 py-3 rounded-full bg-gradient-to-r from-amber-300 to-orange-400 text-[#2b1008] font-extrabold text-xs uppercase tracking-[0.2em] shadow-xl hover:scale-105 transition-transform">🎁 Unwrap Bonus Gift</button>
+      </div>
+    </section>
+
+    <div id="giftModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#2a120a] border border-amber-300/40 p-6 text-center space-y-4 relative">
+        <button id="closeGiftBtn" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
+        <img src="{{ gift_image }}" alt="Gift" class="w-full max-h-60 object-contain rounded-xl bg-black/40 p-3">
+        <h3 class="font-choco text-2xl text-amber-200">Happy Chocolate Day! 🍫</h3>
+      </div>
+    </div>
+  </main>
+
+  <script type="application/json" id="msgs-data">{{ messages | tojson }}</script>
+  <script>
+    const raw = JSON.parse(document.getElementById('msgs-data').textContent || '[]');
+    const defaults = [
+      "Life is sweeter with you in every moment! 🍫",
+      "You're the caramel drizzle on my favorite day. ✨",
+      "Zero calories, 100% pure happiness with you. 😄",
+      "Saving the best truffle in the box just for you! 💛",
+      "One smile from you beats dark chocolate any day. 😊",
+      "Happy Chocolate Day — double treats pending! 🎉"
+    ];
+    const notes = defaults.map((d, i) => raw[i] || d);
+    const icons = ['🍫', '🍩', '🍪', '🍬', '🧁', '🍮'];
+    let eaten = 0;
+    const grid = document.getElementById('chocoGrid'), chocoNote = document.getElementById('chocoNote'), chocoCount = document.getElementById('chocoCount');
+    const bgMusic = document.getElementById('bg-music'), musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+        else { bgMusic.pause(); musicBtn.textContent = '♪ Play'; }
+      });
+    }
+
+    icons.forEach((ic, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choco-slot rounded-2xl aspect-square flex flex-col items-center justify-center text-4xl sm:text-5xl shadow-lg';
+      btn.textContent = ic;
+      btn.addEventListener('click', () => {
+        chocoNote.textContent = notes[i];
+        if (!btn.classList.contains('eaten')) {
+          btn.classList.add('eaten');
+          btn.textContent = '✓';
+          btn.classList.replace('text-4xl', 'text-2xl');
+          eaten++;
+          chocoCount.textContent = `${eaten} / 6`;
+          if (eaten === 6 && window.confetti) confetti({ particleCount: 130, spread: 85, colors: ['#fde68a', '#fb923c', '#fda4af'] });
+        }
+        if (bgMusic && bgMusic.paused) bgMusic.play().then(() => { if (musicBtn) musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+      });
+      grid.appendChild(btn);
+    });
+
+    const giftModal = document.getElementById('giftModal');
+    document.getElementById('giftBtn').addEventListener('click', () => { giftModal.classList.remove('hidden'); giftModal.classList.add('flex'); });
+    document.getElementById('closeGiftBtn').addEventListener('click', () => { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); });
+    giftModal.addEventListener('click', (e) => { if (e.target === giftModal) { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); } });
+  </script>
+</body>
+</html>

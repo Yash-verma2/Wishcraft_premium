@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title }} — Happy Hug Day</title>
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 45%, #7c2d12, #2b0f1e 65%, #120714 100%); color: #fff8f0; font-family: 'Plus Jakarta Sans', sans-serif; transition: filter 0.4s ease; }
+    .font-lux { font-family: 'Cormorant Garamond', serif; }
+    .font-hand { font-family: 'Kalam', cursive; }
+    @keyframes pulseRing { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(251,191,36,0.65); } 70% { transform: scale(1.04); box-shadow: 0 0 0 28px rgba(251,191,36,0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(251,191,36,0); } }
+    .pulse-ring { animation: pulseRing 2s infinite; }
+    .glass { background: rgba(255,245,235,0.08); backdrop-filter: blur(18px); border: 1px solid rgba(253,186,116,0.3); box-shadow: 0 24px 70px rgba(0,0,0,0.45); }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-4 py-10">
+  {% if music and 'spotify.com' in music %}
+    <div class="fixed top-4 right-4 z-40 rounded-xl overflow-hidden shadow-xl w-56"><iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media"></iframe></div>
+  {% else %}
+    <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+    <button id="musicBtn" type="button" class="fixed top-4 right-4 z-40 px-4 py-2 rounded-full bg-black/50 backdrop-blur-md border border-amber-300/35 text-[11px] font-bold uppercase tracking-widest text-amber-100">♪ Play</button>
+  {% endif %}
+
+  <main class="w-full max-w-xl text-center space-y-6">
+    <p class="text-[11px] font-bold uppercase tracking-[0.42em] text-amber-300">12 February • Hug Day</p>
+    <h1 class="font-lux text-5xl sm:text-6xl font-bold italic text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-orange-100 to-rose-200">{{ title }}</h1>
+    <p class="text-sm text-amber-100/80">Warmest embrace for <span class="font-bold text-amber-200">{{ name }}</span> • From <span class="font-bold text-rose-200">{{ sender_name | default('Always Here') }}</span></p>
+
+    <section class="glass rounded-[2rem] p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col items-center space-y-3">
+        <button id="holdHugBtn" type="button" class="pulse-ring w-36 h-36 rounded-full bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 text-[#2c1008] flex flex-col items-center justify-center shadow-2xl select-none active:scale-95 transition-transform">
+          <span class="text-5xl">🤗</span>
+          <span id="hugLabel" class="text-[10px] font-extrabold uppercase tracking-widest mt-1">Hold to Hug</span>
+        </button>
+        <div class="w-60 h-2.5 rounded-full bg-white/15 overflow-hidden">
+          <div id="warmthBar" class="h-full bg-gradient-to-r from-amber-300 to-rose-400 transition-all duration-100" style="width: 0%"></div>
+        </div>
+        <p id="warmthStatus" class="text-xs font-bold text-amber-200 uppercase tracking-[0.18em]">Press &amp; hold to feel the warmth</p>
+      </div>
+
+      <div id="hugMessage" class="p-5 rounded-2xl bg-black/25 border border-amber-200/20 space-y-3">
+        <img src="{{ main_image }}" alt="Memory" class="w-24 h-24 mx-auto rounded-full object-cover border-2 border-amber-300/70 shadow-xl">
+        <p id="msgText" class="font-hand text-xl sm:text-2xl leading-relaxed text-amber-50"></p>
+        <p class="text-xs text-amber-200/85">💛 {{ ny_promise | default('Saving the longest, tightest real hug for our next meet!') }}</p>
+      </div>
+
+      <button id="giftBtn" type="button" class="px-7 py-3 rounded-full bg-gradient-to-r from-amber-300 to-rose-400 text-[#2b0f1e] font-extrabold text-xs uppercase tracking-[0.2em] shadow-xl hover:scale-105 transition-transform">🎁 Open Warm Gift</button>
+    </section>
+
+    <div id="giftModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#2a121b] border border-amber-300/40 p-6 text-center space-y-4 relative">
+        <button id="closeGiftBtn" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/10 text-white">✕</button>
+        <img src="{{ gift_image }}" alt="Gift" class="w-full max-h-60 object-contain rounded-xl bg-black/40 p-3">
+        <h3 class="font-lux italic text-3xl text-amber-200">100% Warm Hug Sent! 🤗</h3>
+      </div>
+    </div>
+  </main>
+
+  <script type="application/json" id="msgs-data">{{ messages | tojson }}</script>
+  <script>
+    const raw = JSON.parse(document.getElementById('msgs-data').textContent || '[]');
+    const msgs = raw.length ? raw : ["Sometimes one quiet, tight hug says everything words never could. Happy Hug Day! 🤗💛"];
+    document.getElementById('msgText').textContent = msgs.join(' ');
+    const bgMusic = document.getElementById('bg-music'), musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+        else { bgMusic.pause(); musicBtn.textContent = '♪ Play'; }
+      });
+    }
+
+    let warmth = 0, holdTimer = null, delivered = false;
+    const bar = document.getElementById('warmthBar'), label = document.getElementById('hugLabel'), status = document.getElementById('warmthStatus'), btn = document.getElementById('holdHugBtn');
+    function startHold() {
+      if (delivered) return;
+      if (bgMusic && bgMusic.paused) bgMusic.play().then(() => { if (musicBtn) musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+      clearInterval(holdTimer);
+      holdTimer = setInterval(() => {
+        warmth = Math.min(100, warmth + 4);
+        bar.style.width = warmth + '%';
+        label.textContent = `${warmth}%`;
+        if (warmth >= 100) {
+          delivered = true; clearInterval(holdTimer);
+          label.textContent = 'Warm! ✓';
+          status.textContent = 'Tightest Virtual Hug Delivered! 💛';
+          if (window.confetti) confetti({ particleCount: 150, spread: 95, colors: ['#fde68a', '#fb923c', '#fda4af', '#ffffff'] });
+        }
+      }, 45);
+    }
+    function stopHold() { clearInterval(holdTimer); }
+    btn.addEventListener('pointerdown', startHold);
+    window.addEventListener('pointerup', stopHold);
+    window.addEventListener('pointercancel', stopHold);
+
+    const giftModal = document.getElementById('giftModal');
+    document.getElementById('giftBtn').addEventListener('click', () => { giftModal.classList.remove('hidden'); giftModal.classList.add('flex'); });
+    document.getElementById('closeGiftBtn').addEventListener('click', () => { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); });
+    giftModal.addEventListener('click', (e) => { if (e.target === giftModal) { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); } });
+  </script>
+</body>
+</html>

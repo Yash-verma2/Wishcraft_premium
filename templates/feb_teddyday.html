@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ title }} — Happy Teddy Day</title>
+  <link rel="icon" type="image/x-icon" href="/static/icons/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Kalam:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 20%, #fff0f3, #ffd6e0 55%, #f8ad9d 100%); color: #4a212a; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-cute { font-family: 'Fredoka', sans-serif; }
+    .font-hand { font-family: 'Kalam', cursive; }
+    .cozy-card { background: rgba(255,255,255,0.82); backdrop-filter: blur(18px); border: 2px solid rgba(255,255,255,0.9); box-shadow: 0 24px 60px rgba(159,66,85,0.22); }
+    @keyframes squish { 0%,100% { transform: scale(1); } 45% { transform: scale(1.16, 0.88); } 70% { transform: scale(0.95, 1.08); } }
+    .squish { animation: squish 0.45s ease; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-4 py-10">
+  {% if music and 'spotify.com' in music %}
+    <div class="fixed top-4 right-4 z-40 rounded-xl overflow-hidden shadow-xl w-56"><iframe src="{{ music }}" width="100%" height="80" frameborder="0" allow="encrypted-media"></iframe></div>
+  {% else %}
+    <audio id="bg-music" src="{{ music }}" loop playsinline></audio>
+    <button id="musicBtn" type="button" class="fixed top-4 right-4 z-40 px-4 py-2 rounded-full bg-white/80 shadow border border-rose-200 text-[11px] font-bold uppercase tracking-widest text-rose-700">♪ Play</button>
+  {% endif %}
+
+  <main class="w-full max-w-xl text-center space-y-6">
+    <p class="text-[11px] font-bold uppercase tracking-[0.42em] text-rose-600">10 February • Teddy Day</p>
+    <h1 class="font-cute text-4xl sm:text-5xl font-bold text-[#7c243b]">{{ title }}</h1>
+    <p class="text-sm text-[#7c243b]/80">Warmest teddy for <span class="font-bold">{{ name }}</span> • From <span class="font-bold">{{ sender_name | default('Your Cuddle Buddy') }}</span></p>
+
+    <section class="cozy-card rounded-[2rem] p-6 sm:p-8 space-y-5">
+      <div id="teddyEl" class="text-8xl sm:text-9xl cursor-pointer select-none inline-block transition-transform drop-shadow-xl">🧸</div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold text-rose-700 px-1">
+          <span>Teddy Hug Meter</span>
+          <span id="hugPct">0%</span>
+        </div>
+        <div class="w-full h-3.5 rounded-full bg-rose-100 overflow-hidden">
+          <div id="hugBar" class="h-full bg-gradient-to-r from-rose-400 to-pink-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <button id="hugBtn" type="button" class="mt-2 px-7 py-3 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-xs uppercase tracking-[0.18em] shadow-lg hover:scale-105 active:scale-95 transition-transform">🤗 Squeeze Teddy for a Hug!</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-4 items-center pt-2 text-left">
+        <img src="{{ main_image }}" alt="Cozy Memory" class="sm:col-span-2 w-full aspect-square object-cover rounded-2xl border-4 border-white shadow-md">
+        <div class="sm:col-span-3 space-y-2">
+          <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-rose-500">Cozy Note</p>
+          <p id="teddyMsg" class="font-hand text-xl leading-relaxed text-[#4a212a]"></p>
+          <p class="text-xs font-semibold text-rose-600 pt-1">🎁 {{ ny_promise | default('A real plush teddy & warm hug waiting for you!') }}</p>
+        </div>
+      </div>
+
+      <button id="giftBtn" type="button" class="px-6 py-2.5 rounded-full bg-[#7c243b] text-white font-bold text-xs uppercase tracking-[0.18em] hover:bg-rose-700 transition-colors">Open Teddy Surprise</button>
+    </section>
+
+    <div id="giftModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-white p-6 text-center space-y-4 relative shadow-2xl">
+        <button id="closeGiftBtn" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-rose-100 text-rose-700">✕</button>
+        <img src="{{ gift_image }}" alt="Gift" class="w-full max-h-60 object-contain rounded-xl bg-rose-50 p-3">
+        <h3 class="font-cute text-2xl text-[#7c243b]">Sending 1000 Tight Hugs! 🧸</h3>
+      </div>
+    </div>
+  </main>
+
+  <script type="application/json" id="msgs-data">{{ messages | tojson }}</script>
+  <script>
+    const raw = JSON.parse(document.getElementById('msgs-data').textContent || '[]');
+    const msgs = raw.length ? raw : ["Whenever I'm not right beside you, squeeze this teddy and remember how tightly I'd hug you! Happy Teddy Day! 🧸💗"];
+    document.getElementById('teddyMsg').textContent = msgs.join(' ');
+    const bgMusic = document.getElementById('bg-music'), musicBtn = document.getElementById('musicBtn');
+    if (musicBtn && bgMusic) {
+      musicBtn.addEventListener('click', () => {
+        if (bgMusic.paused) bgMusic.play().then(() => { musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+        else { bgMusic.pause(); musicBtn.textContent = '♪ Play'; }
+      });
+    }
+
+    let hugs = 0;
+    const teddyEl = document.getElementById('teddyEl'), hugBar = document.getElementById('hugBar'), hugPct = document.getElementById('hugPct'), hugBtn = document.getElementById('hugBtn');
+    function doHug() {
+      hugs = Math.min(100, hugs + 25);
+      hugBar.style.width = hugs + '%';
+      hugPct.textContent = hugs + '%';
+      teddyEl.classList.remove('squish'); void teddyEl.offsetWidth; teddyEl.classList.add('squish');
+      if (hugs === 100) {
+        hugBtn.textContent = '💗 Full Hug Delivered!';
+        if (window.confetti) confetti({ particleCount: 140, spread: 90, colors: ['#fb7185', '#f472b6', '#fde68a', '#ffffff'] });
+      }
+      if (bgMusic && bgMusic.paused) bgMusic.play().then(() => { if (musicBtn) musicBtn.textContent = '❚❚ Pause'; }).catch(() => {});
+    }
+    hugBtn.addEventListener('click', doHug);
+    teddyEl.addEventListener('click', doHug);
+
+    const giftModal = document.getElementById('giftModal');
+    document.getElementById('giftBtn').addEventListener('click', () => { giftModal.classList.remove('hidden'); giftModal.classList.add('flex'); });
+    document.getElementById('closeGiftBtn').addEventListener('click', () => { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); });
+    giftModal.addEventListener('click', (e) => { if (e.target === giftModal) { giftModal.classList.add('hidden'); giftModal.classList.remove('flex'); } });
+  </script>
+</body>
+</html>
