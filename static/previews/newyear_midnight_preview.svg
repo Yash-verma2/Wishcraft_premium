@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <radialGradient id="desk" cx="50%" cy="45%" r="68%">
+      <stop offset="0%" stop-color="#3a2517"/>
+      <stop offset="55%" stop-color="#1c110b"/>
+      <stop offset="100%" stop-color="#0b0705"/>
+    </radialGradient>
+    <linearGradient id="velvet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b1324"/>
+      <stop offset="55%" stop-color="#220a15"/>
+      <stop offset="100%" stop-color="#13050c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a87c1e"/>
+      <stop offset="35%" stop-color="#fff0b5"/>
+      <stop offset="70%" stop-color="#d4a63a"/>
+      <stop offset="100%" stop-color="#8b6211"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6e1326"/>
+      <stop offset="50%" stop-color="#c93852"/>
+      <stop offset="100%" stop-color="#621020"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="18" dy="26" stdDeviation="24" flood-color="#000" flood-opacity="0.72"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#desk)"/>
+  <circle cx="200" cy="180" r="140" fill="#d4af37" opacity="0.1"/>
+  <circle cx="1010" cy="720" r="160" fill="#f5d97e" opacity="0.08"/>
+
+  <!-- 3D Book-Fold Card tilted on desk -->
+  <g transform="translate(600 455) rotate(-5)" filter="url(#shadow)">
+    <!-- Cream stacked paper pages edge -->
+    <rect x="-200" y="-290" width="424" height="590" rx="18" fill="#e6d6b8"/>
+    <rect x="-206" y="-294" width="424" height="590" rx="18" fill="#f3e9d2"/>
+    <!-- Front Velvet Cover -->
+    <rect x="-212" y="-300" width="424" height="592" rx="16" fill="url(#velvet)" stroke="url(#gold)" stroke-width="5"/>
+    <rect x="-192" y="-280" width="384" height="552" rx="10" fill="none" stroke="#f2d98d" stroke-opacity="0.45" stroke-width="2"/>
+    <!-- Silk Ribbon -->
+    <rect x="-165" y="-300" width="24" height="592" fill="url(#ribbon)"/>
+    <!-- Typography -->
+    <text x="16" y="-175" text-anchor="middle" fill="#e8c870" font-family="Georgia, serif" font-size="18" letter-spacing="8">ROYAL VELVET</text>
+    <text x="16" y="-42" text-anchor="middle" fill="url(#gold)" font-family="Georgia, serif" font-style="italic" font-size="76">Happy</text>
+    <text x="16" y="42" text-anchor="middle" fill="url(#gold)" font-family="Georgia, serif" font-style="italic" font-size="74">New Year</text>
+    <text x="16" y="138" text-anchor="middle" fill="url(#gold)" font-family="Georgia, serif" font-weight="700" font-size="88" letter-spacing="10">2027</text>
+    <line x1="-80" y1="168" x2="112" y2="168" stroke="#f0d588" stroke-opacity="0.6" stroke-width="2"/>
+    <!-- Gold Wax Seal -->
+    <circle cx="16" cy="222" r="34" fill="url(#gold)"/>
+    <circle cx="16" cy="222" r="26" fill="none" stroke="#4f3507" stroke-opacity="0.5" stroke-width="1.5"/>
+    <text x="16" y="228" text-anchor="middle" fill="#3a2504" font-family="Georgia, serif" font-weight="700" font-size="13" letter-spacing="2">OPEN</text>
+  </g>
+</svg>

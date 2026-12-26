@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="35%" stop-color="#3e2454"/>
+      <stop offset="68%" stop-color="#b64f6d"/>
+      <stop offset="100%" stop-color="#f7a87e"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c426e"/>
+      <stop offset="100%" stop-color="#0c1a33"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#dusk)"/>
+  <!-- Stars -->
+  <g fill="#fff8dc">
+    <circle cx="150" cy="110" r="2.5"/><circle cx="320" cy="80" r="2"/><circle cx="880" cy="100" r="2.8"/>
+    <circle cx="1050" cy="160" r="2"/><circle cx="480" cy="140" r="2"/><circle cx="720" cy="75" r="2.2"/>
+  </g>
+  <!-- Moon / Sun Orb -->
+  <circle cx="600" cy="405" r="110" fill="#ffe4b8" opacity="0.25"/>
+  <circle cx="600" cy="405" r="78" fill="#fff0cc"/>
+  <!-- Ocean -->
+  <rect y="470" width="1200" height="430" fill="url(#sea)"/>
+  <!-- Moon Reflection -->
+  <g fill="#ffd8b0" opacity="0.4">
+    <ellipse cx="600" cy="500" rx="120" ry="10"/><ellipse cx="600" cy="535" rx="95" ry="9"/>
+    <ellipse cx="600" cy="575" rx="140" ry="12"/><ellipse cx="600" cy="620" rx="110" ry="10"/>
+  </g>
+  <!-- Wooden Pier Perspective -->
+  <polygon points="340,900 860,900 680,505 520,505" fill="#6b442a"/>
+  <g stroke="#442917" stroke-width="4" opacity="0.7">
+    <line x1="400" y1="815" x2="800" y2="815"/><line x1="450" y1="725" x2="750" y2="725"/>
+    <line x1="485" y1="640" x2="715" y2="640"/><line x1="508" y1="565" x2="692" y2="565"/>
+  </g>
+  <!-- Glowing Lantern Posts -->
+  <g>
+    <rect x="385" y="655" width="14" height="145" fill="#432818"/><rect x="380" y="635" width="24" height="24" rx="4" fill="#ffe0a3"/>
+    <rect x="801" y="655" width="14" height="145" fill="#432818"/><rect x="796" y="635" width="24" height="24" rx="4" fill="#ffe0a3"/>
+    <rect x="475" y="545" width="10" height="100" fill="#432818"/><rect x="470" y="530" width="20" height="20" rx="4" fill="#ffe0a3"/>
+    <rect x="715" y="545" width="10" height="100" fill="#432818"/><rect x="710" y="530" width="20" height="20" rx="4" fill="#ffe0a3"/>
+  </g>
+  <!-- Pier Pergola Arch -->
+  <path d="M510 520 A90 90 0 0 1 690 520" stroke="#ffe4b8" stroke-width="8" fill="none"/>
+  <circle cx="600" cy="495" r="18" fill="none" stroke="#fde047" stroke-width="5"/>
+  <polygon points="600,466 610,478 600,486 590,478" fill="#e0f2fe"/>
+  <!-- 2-Tier Anniversary Cake beside Arch -->
+  <g transform="translate(658,512)">
+    <rect x="-24" y="6" width="48" height="22" rx="4" fill="#fff7ed"/>
+    <rect x="-16" y="-12" width="32" height="18" rx="4" fill="#fecdd3"/>
+    <circle cx="-4" cy="-18" r="5" fill="none" stroke="#fde047" stroke-width="2.5"/>
+    <circle cx="4" cy="-18" r="5" fill="none" stroke="#fde047" stroke-width="2.5"/>
+  </g>
+  <!-- Floating Sky Lanterns -->
+  <g fill="#ffd07b">
+    <rect x="210" y="210" width="26" height="36" rx="6" opacity="0.9"/>
+    <rect x="340" y="310" width="20" height="28" rx="5" opacity="0.8"/>
+    <rect x="840" y="250" width="28" height="38" rx="6" opacity="0.92"/>
+    <rect x="980" y="180" width="22" height="30" rx="5" opacity="0.78"/>
+    <rect x="460" y="170" width="18" height="24" rx="4" opacity="0.75"/>
+  </g>
+  <!-- Couple Silhouette -->
+  <g transform="translate(565,695)">
+    <path d="M-22 22 L22 22 L32 80 L-32 80 Z" fill="#fecdd3"/>
+    <circle cx="0" cy="0" r="20" fill="#fbd8be"/>
+    <path d="M-22 -2 Q0 -30 22 -2 Z" fill="#241410"/>
+  </g>
+  <g transform="translate(635,695)">
+    <rect x="-22" y="20" width="44" height="60" rx="14" fill="#3b2f2a"/>
+    <circle cx="0" cy="0" r="20" fill="#f2c8a8"/>
+    <path d="M-21 -3 Q0 -28 21 -3 Z" fill="#1c1410"/>
+  </g>
+  <rect x="0" y="755" width="1200" height="145" fill="#091024" opacity="0.72"/>
+  <text x="600" y="818" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="50" font-weight="700" fill="#fde68a">3D Moonlit Beach Pier</text>
+  <text x="600" y="862" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="4" fill="#fecdd3">ANIMATED OCEAN • SKY LANTERNS • MESSAGE BOTTLES • RING BOX</text>
+</svg>

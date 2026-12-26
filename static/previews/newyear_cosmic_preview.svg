@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#192e5f"/>
+      <stop offset="55%" stop-color="#0b1530"/>
+      <stop offset="100%" stop-color="#040814"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbf8f0"/>
+      <stop offset="100%" stop-color="#eae3d3"/>
+    </linearGradient>
+    <radialGradient id="lglow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8d6"/>
+      <stop offset="45%" stop-color="#ffbb55" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#ff8f2c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh"><feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#000" flood-opacity="0.7"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <!-- Floating stars -->
+  <g fill="#fde68a" opacity="0.8">
+    <circle cx="150" cy="140" r="3"/><circle cx="290" cy="240" r="2"/><circle cx="940" cy="170" r="3.5"/>
+    <circle cx="1050" cy="340" r="2.5"/><circle cx="210" cy="680" r="2.5"/><circle cx="980" cy="690" r="3"/>
+  </g>
+  <!-- Open 3D Pop-Up Card -->
+  <g transform="translate(600 470)" filter="url(#sh)">
+    <!-- Upright top lid -->
+    <polygon points="-320,-290 320,-290 270,-10 -270,-10" fill="#13224a" stroke="#9ec5ff" stroke-opacity="0.5" stroke-width="3"/>
+    <!-- Flat bottom cotton base -->
+    <polygon points="-270,-10 270,-10 345,270 -345,270" fill="url(#paper)" stroke="#d4c9b2" stroke-width="2"/>
+    <!-- Ruled lines on base -->
+    <g stroke="#293d72" stroke-opacity="0.14" stroke-width="2">
+      <line x1="-220" y1="60" x2="220" y2="60"/>
+      <line x1="-235" y1="115" x2="235" y2="115"/>
+      <line x1="-250" y1="170" x2="250" y2="170"/>
+      <line x1="-265" y1="225" x2="265" y2="225"/>
+    </g>
+    <!-- Glowing 3D Pop-Up Lantern rising straight off center fold -->
+    <circle cx="0" cy="-120" r="150" fill="url(#lglow)"/>
+    <rect x="-54" y="-205" width="108" height="140" rx="34" fill="#ffcf70" stroke="#fff9df" stroke-width="4"/>
+    <rect x="-22" y="-65" width="44" height="12" rx="4" fill="#632d0b"/>
+    <text x="0" y="-124" text-anchor="middle" fill="#4f2205" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="38">2027</text>
+    <!-- Label -->
+    <text x="0" y="130" text-anchor="middle" fill="#1a2952" font-family="Georgia, serif" font-style="italic" font-size="44">3D Pop-Up Lantern Card</text>
+    <text x="0" y="185" text-anchor="middle" fill="#4c5f94" font-family="sans-serif" font-weight="600" font-size="20" letter-spacing="5">HANDWRITTEN SHAYARI INSIDE</text>
+  </g>
+</svg>

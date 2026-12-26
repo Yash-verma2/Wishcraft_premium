@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs><radialGradient id="g" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#3a2a59"/><stop offset="100%" stop-color="#110d1b"/></radialGradient></defs>
+  <rect width="1200" height="900" fill="url(#g)"/>
+  <rect x="340" y="130" width="520" height="480" rx="34" fill="#faf0dc" stroke="#d4a64a" stroke-width="8"/>
+  <circle cx="600" cy="360" r="105" fill="#dc2626"/>
+  <text x="600" y="395" text-anchor="middle" font-size="110">🤝</text>
+  <rect y="690" width="1200" height="210" fill="#110c1b" opacity="0.78"/>
+  <text x="600" y="750" text-anchor="middle" font-family="sans-serif" font-size="24" letter-spacing="8" fill="#fde68a" font-weight="700">11 FEBRUARY</text>
+  <text x="600" y="815" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="62" font-weight="700" fill="#fef3c7">Happy Promise Day</text>
+  <text x="600" y="860" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="4" fill="#fda4af">PROMISE SCROLL • WAX SEAL LOCK</text>
+</svg>

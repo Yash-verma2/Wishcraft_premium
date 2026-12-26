@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff0f3"/><stop offset="60%" stop-color="#ffccd5"/><stop offset="100%" stop-color="#f8ad9d"/></linearGradient></defs>
+  <rect width="1200" height="900" fill="url(#g)"/>
+  <circle cx="600" cy="360" r="230" fill="#fff" opacity="0.45"/>
+  <text x="600" y="430" text-anchor="middle" font-size="230">🧸</text>
+  <text x="270" y="250" font-size="64">💗</text><text x="890" y="270" font-size="60">💕</text>
+  <rect y="690" width="1200" height="210" fill="#7c243b" opacity="0.88"/>
+  <text x="600" y="750" text-anchor="middle" font-family="sans-serif" font-size="24" letter-spacing="8" fill="#fde68a" font-weight="700">10 FEBRUARY</text>
+  <text x="600" y="815" text-anchor="middle" font-family="Georgia, serif" font-size="62" font-weight="700" fill="#ffffff">Happy Teddy Day</text>
+  <text x="600" y="860" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="4" fill="#fecdd3">SQUEEZE TEDDY • HUG METER • COZY NOTE</text>
+</svg>

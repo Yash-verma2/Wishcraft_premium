@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <linearGradient id="linen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3eadb"/>
+      <stop offset="100%" stop-color="#d5c3a8"/>
+    </linearGradient>
+    <radialGradient id="cseal" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#dc3e50"/>
+      <stop offset="65%" stop-color="#9b1625"/>
+      <stop offset="100%" stop-color="#5c0b14"/>
+    </radialGradient>
+    <filter id="sh"><feDropShadow dx="0" dy="22" stdDeviation="20" flood-color="#472d18" flood-opacity="0.28"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#linen)"/>
+  <!-- Open 3-Panel Tri-Fold Greeting Card -->
+  <g transform="translate(600 450)" filter="url(#sh)">
+    <!-- Left Wing (slightly angled) -->
+    <polygon points="-480,-255 -165,-275 -165,275 -480,255" fill="#f7f1e6" stroke="#c8b498" stroke-width="2"/>
+    <rect x="-425" y="-175" width="205" height="245" fill="#fff" stroke="#a89070" stroke-width="2" transform="rotate(-2 -322 -52)"/>
+    <rect x="-408" y="-158" width="171" height="180" fill="#d9a5a8" opacity="0.55" transform="rotate(-2 -322 -52)"/>
+    <text x="-322" y="135" text-anchor="middle" fill="#7a5e44" font-family="Georgia, serif" font-style="italic" font-size="24">Sweet Memories</text>
+
+    <!-- Center Ruled Shayari Panel -->
+    <rect x="-165" y="-275" width="330" height="550" fill="#fcf8f0" stroke="#c8b498" stroke-width="2"/>
+    <g stroke="#a81c2c" stroke-opacity="0.1" stroke-width="1.8">
+      <line x1="-130" y1="-110" x2="130" y2="-110"/>
+      <line x1="-130" y1="-55" x2="130" y2="-55"/>
+      <line x1="-130" y1="0" x2="130" y2="0"/>
+      <line x1="-130" y1="55" x2="130" y2="55"/>
+      <line x1="-130" y1="110" x2="130" y2="110"/>
+      <line x1="-130" y1="165" x2="130" y2="165"/>
+    </g>
+    <text x="0" y="-185" text-anchor="middle" fill="#a81c2c" font-family="Georgia, serif" font-style="italic" font-size="40">Dear Friend,</text>
+    <text x="0" y="-75" text-anchor="middle" fill="#462020" font-family="Georgia, serif" font-style="italic" font-size="23">Naya saal aaya hai</text>
+    <text x="0" y="-20" text-anchor="middle" fill="#462020" font-family="Georgia, serif" font-style="italic" font-size="23">bankar ujala...</text>
+    <text x="0" y="38" text-anchor="middle" fill="#a81c2c" font-family="Georgia, serif" font-weight="700" font-size="52">2027</text>
+    <text x="0" y="218" text-anchor="middle" fill="#8a6b48" font-family="sans-serif" font-size="14" letter-spacing="4">VINTAGE TRI-FOLD CARD</text>
+
+    <!-- Right Wing with Wax Seal & Gift Pocket -->
+    <polygon points="165,-275 480,-255 480,255 165,275" fill="#f5ede0" stroke="#c8b498" stroke-width="2"/>
+    <rect x="230" y="-110" width="190" height="190" rx="12" fill="#e8dcc8" stroke="#a81c2c" stroke-opacity="0.35" stroke-width="2.5"/>
+    <circle cx="325" cy="-15" r="46" fill="url(#cseal)"/>
+    <circle cx="325" cy="-15" r="36" fill="none" stroke="#e2c69c" stroke-width="2"/>
+    <text x="325" y="-6" text-anchor="middle" fill="#fbf7ef" font-family="Georgia, serif" font-style="italic" font-size="24">2027</text>
+    <text x="325" y="138" text-anchor="middle" fill="#7a5e44" font-family="Georgia, serif" font-style="italic" font-size="24">Keepsake Inside</text>
+  </g>
+</svg>

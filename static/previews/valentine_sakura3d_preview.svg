@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="ssky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6c93d1"/>
+      <stop offset="40%" stop-color="#cca8d8"/>
+      <stop offset="78%" stop-color="#f9c6d8"/>
+      <stop offset="100%" stop-color="#fff0f5"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6da7da"/>
+      <stop offset="100%" stop-color="#3c6fa6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#ssky)"/>
+  <!-- Soft Distant Mountains -->
+  <polygon points="0,500 260,260 540,500" fill="#8b7ca8" opacity="0.7"/>
+  <polygon points="440,500 760,235 1100,500" fill="#7d6d9b" opacity="0.75"/>
+  <polygon points="840,500 1120,285 1280,500" fill="#9280ad" opacity="0.7"/>
+  <!-- Island & Lake -->
+  <rect y="485" width="1200" height="415" fill="url(#lake)"/>
+  <ellipse cx="600" cy="495" rx="340" ry="60" fill="#5b9e66"/>
+  <ellipse cx="600" cy="830" rx="540" ry="120" fill="#508f5b"/>
+  <!-- Glowing Heart Arch on Island -->
+  <path d="M510 495 A90 90 0 0 1 690 495" stroke="#be123c" stroke-width="14" fill="none"/>
+  <path d="M600 472 C600 452 572 452 572 472 C572 490 600 506 600 506 C600 506 628 490 628 472 C628 452 600 452 600 472 Z" fill="#f43f5e"/>
+  <!-- Arched Crimson Bridge -->
+  <path d="M485 730 Q600 545 715 730" stroke="#703d2c" stroke-width="44" fill="none"/>
+  <path d="M470 695 Q600 505 730 695" stroke="#be123c" stroke-width="12" fill="none"/>
+  <!-- Lush Sakura Canopies -->
+  <g>
+    <rect x="140" y="420" width="38" height="240" fill="#4d3228"/>
+    <circle cx="130" cy="390" r="115" fill="#f9a8d4"/>
+    <circle cx="220" cy="360" r="95" fill="#fbcfe8"/>
+    <circle cx="80" cy="350" r="85" fill="#f472b6"/>
+    <rect x="1020" y="420" width="38" height="240" fill="#4d3228"/>
+    <circle cx="1040" cy="385" r="115" fill="#f9a8d4"/>
+    <circle cx="960" cy="355" r="95" fill="#fbcfe8"/>
+    <circle cx="1115" cy="345" r="85" fill="#f472b6"/>
+  </g>
+  <!-- Floating Lotus Lanterns -->
+  <g fill="#ffb3c6">
+    <ellipse cx="290" cy="635" rx="22" ry="9"/><circle cx="290" cy="628" r="7" fill="#ffe0a3"/>
+    <ellipse cx="905" cy="625" rx="22" ry="9"/><circle cx="905" cy="618" r="7" fill="#ffe0a3"/>
+    <ellipse cx="385" cy="585" rx="18" ry="7"/><circle cx="385" cy="579" r="6" fill="#ffe0a3"/>
+  </g>
+  <!-- Drifting Petals -->
+  <g fill="#fbcfe8" opacity="0.9">
+    <ellipse cx="340" cy="240" rx="10" ry="6" transform="rotate(28 340 240)"/>
+    <ellipse cx="520" cy="180" rx="9" ry="5" transform="rotate(-22 520 180)"/>
+    <ellipse cx="760" cy="260" rx="11" ry="6" transform="rotate(35 760 260)"/>
+    <ellipse cx="890" cy="420" rx="9" ry="5" transform="rotate(-30 890 420)"/>
+    <ellipse cx="420" cy="430" rx="10" ry="6" transform="rotate(18 420 430)"/>
+  </g>
+  <!-- Couple Silhouette -->
+  <g transform="translate(565,675)">
+    <path d="M-22 22 L22 22 L32 80 L-32 80 Z" fill="#f472b6"/>
+    <circle cx="0" cy="0" r="20" fill="#fbd8be"/>
+    <path d="M-22 -2 Q0 -30 22 -2 Z" fill="#2a1414"/>
+  </g>
+  <g transform="translate(635,675)">
+    <rect x="-22" y="20" width="44" height="60" rx="14" fill="#4c1d4b"/>
+    <circle cx="0" cy="0" r="20" fill="#f2c8a8"/>
+    <path d="M-21 -3 Q0 -28 21 -3 Z" fill="#1c1410"/>
+  </g>
+  <rect x="0" y="755" width="1200" height="145" fill="#2a1026" opacity="0.72"/>
+  <text x="600" y="818" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="50" font-weight="700" fill="#fbcfe8">3D Sakura Blossom Valley</text>
+  <text x="600" y="862" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="4" fill="#ffe4e6">FALLING PETALS • CRIMSON BRIDGE • LOTUS LAKE • CRYSTAL HEART</text>
+</svg>

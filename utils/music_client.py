@@ -63,12 +63,17 @@ class MusicClient:
                 if res.status_code == 200:
                     tracks = []
                     for item in res.json().get('tracks', {}).get('items', []):
+                        track_id = item.get('id')
+                        if not track_id:
+                            continue
+                        artists = item.get('artists') or []
+                        images = (item.get('album') or {}).get('images') or []
                         tracks.append({
-                            'id': item['id'],
-                            'title': item['name'],
-                            'artist': item['artists'][0]['name'],
-                            'album_art': item['album']['images'][0]['url'] if item['album']['images'] else '',
-                            'url': f"https://open.spotify.com/embed/track/{item['id']}",
+                            'id': track_id,
+                            'title': item.get('name') or 'Unknown Track',
+                            'artist': artists[0].get('name') if artists else 'Unknown Artist',
+                            'album_art': images[0].get('url', '') if images else '',
+                            'url': f"https://open.spotify.com/embed/track/{track_id}",
                             'type': 'spotify'
                         })
                     return tracks
@@ -83,12 +88,15 @@ class MusicClient:
             if res.status_code == 200:
                 tracks = []
                 for item in res.json().get('results', []):
+                    preview_url = item.get('previewUrl')
+                    if not preview_url:
+                        continue
                     tracks.append({
-                        'id': str(item.get('trackId')),
-                        'title': item.get('trackName'),
-                        'artist': item.get('artistName'),
-                        'album_art': item.get('artworkUrl100'),
-                        'url': item.get('previewUrl'),
+                        'id': str(item.get('trackId', '')),
+                        'title': item.get('trackName') or 'Unknown Track',
+                        'artist': item.get('artistName') or 'Unknown Artist',
+                        'album_art': item.get('artworkUrl100') or '',
+                        'url': preview_url,
                         'type': 'mp3'
                     })
                 return tracks

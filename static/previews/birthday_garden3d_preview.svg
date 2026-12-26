@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c346b"/>
+      <stop offset="35%" stop-color="#a85b86"/>
+      <stop offset="65%" stop-color="#f29b70"/>
+      <stop offset="100%" stop-color="#ffe0a3"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="56%" r="32%">
+      <stop offset="0%" stop-color="#fff8d6" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#ffd080" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f29b70" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5ca857"/>
+      <stop offset="100%" stop-color="#2c5d32"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky)"/>
+  <circle cx="600" cy="480" r="320" fill="url(#sun)"/>
+  <circle cx="600" cy="450" r="95" fill="#fff6d0"/>
+  <!-- Clouds -->
+  <g fill="#fff1e2" opacity="0.65">
+    <ellipse cx="260" cy="220" rx="110" ry="30"/><ellipse cx="320" cy="200" rx="75" ry="26"/>
+    <ellipse cx="920" cy="190" rx="125" ry="32"/><ellipse cx="860" cy="170" rx="70" ry="24"/>
+  </g>
+  <!-- Distant Hills -->
+  <ellipse cx="220" cy="590" rx="340" ry="110" fill="#3a6b44"/>
+  <ellipse cx="980" cy="585" rx="360" ry="120" fill="#34603e"/>
+  <rect y="560" width="1200" height="340" fill="url(#grass)"/>
+  <!-- Stepping Path -->
+  <g fill="#f1e4ce">
+    <ellipse cx="600" cy="830" rx="78" ry="20"/>
+    <ellipse cx="628" cy="765" rx="64" ry="16"/>
+    <ellipse cx="590" cy="705" rx="52" ry="14"/>
+    <ellipse cx="610" cy="655" rx="44" ry="12"/>
+    <ellipse cx="600" cy="615" rx="36" ry="10"/>
+  </g>
+  <!-- Gazebo -->
+  <g transform="translate(600,455)">
+    <polygon points="0,-135 -150,-25 150,-25" fill="#fdf2f8" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="-125" y="-25" width="16" height="160" fill="#fffaf0"/>
+    <rect x="109" y="-25" width="16" height="160" fill="#fffaf0"/>
+    <rect x="-55" y="-25" width="12" height="150" fill="#fff4e6" opacity="0.8"/>
+    <rect x="43" y="-25" width="12" height="150" fill="#fff4e6" opacity="0.8"/>
+    <rect x="-145" y="130" width="290" height="22" rx="6" fill="#fef3c7"/>
+    <!-- 3-Tier Cake -->
+    <rect x="-38" y="88" width="76" height="34" rx="6" fill="#fbcfe8"/>
+    <rect x="-26" y="60" width="52" height="28" rx="6" fill="#fef3c7"/>
+    <rect x="-16" y="38" width="32" height="22" rx="5" fill="#fda4af"/>
+    <g fill="#fbbf24"><circle cx="-10" cy="24" r="5"/><circle cx="0" cy="22" r="5"/><circle cx="10" cy="24" r="5"/></g>
+  </g>
+  <!-- Festoon Lights -->
+  <path d="M 150 380 Q 600 475 1050 380" stroke="#3b2633" stroke-width="4" fill="none"/>
+  <g fill="#ffe69e">
+    <circle cx="240" cy="400" r="8"/><circle cx="380" cy="422" r="8"/><circle cx="520" cy="432" r="8"/>
+    <circle cx="680" cy="432" r="8"/><circle cx="820" cy="422" r="8"/><circle cx="960" cy="400" r="8"/>
+  </g>
+  <!-- Easel Frames -->
+  <g transform="translate(270,565) rotate(-6)">
+    <rect x="-65" y="-50" width="130" height="96" rx="8" fill="#f5c95e"/>
+    <rect x="-54" y="-40" width="108" height="76" rx="4" fill="#3b264e"/>
+    <circle cx="0" cy="-6" r="18" fill="#fda4af"/>
+    <rect x="-32" y="18" width="64" height="10" rx="5" fill="#fde68a"/>
+  </g>
+  <g transform="translate(930,565) rotate(6)">
+    <rect x="-65" y="-50" width="130" height="96" rx="8" fill="#f5c95e"/>
+    <rect x="-54" y="-40" width="108" height="76" rx="4" fill="#302854"/>
+    <circle cx="0" cy="-6" r="18" fill="#93c5fd"/>
+    <rect x="-32" y="18" width="64" height="10" rx="5" fill="#fbcfe8"/>
+  </g>
+  <!-- Pastel Balloons -->
+  <g>
+    <line x1="190" y1="305" x2="190" y2="410" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>
+    <ellipse cx="190" cy="270" rx="34" ry="42" fill="#fda4af"/>
+    <line x1="990" y1="275" x2="990" y2="380" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>
+    <ellipse cx="990" cy="240" rx="32" ry="40" fill="#93c5fd"/>
+    <line x1="1040" y1="340" x2="1040" y2="430" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>
+    <ellipse cx="1040" cy="308" rx="28" ry="34" fill="#fde68a"/>
+  </g>
+  <!-- Stylized Couple Silhouettes -->
+  <g transform="translate(558,690)">
+    <ellipse cx="0" cy="86" rx="28" ry="8" fill="#000" opacity="0.28"/>
+    <path d="M-24 22 L24 22 L34 78 L-34 78 Z" fill="#f59e0b"/>
+    <circle cx="0" cy="0" r="22" fill="#fbd8be"/>
+    <path d="M-23 -4 Q0 -34 23 -4 Z" fill="#2b1610"/>
+  </g>
+  <g transform="translate(642,690)">
+    <ellipse cx="0" cy="86" rx="28" ry="8" fill="#000" opacity="0.28"/>
+    <rect x="-24" y="20" width="48" height="58" rx="14" fill="#0f766e"/>
+    <circle cx="0" cy="0" r="22" fill="#f2c8a8"/>
+    <path d="M-22 -4 Q0 -30 22 -4 Z" fill="#1e1510"/>
+  </g>
+  <!-- Bottom Overlay Badge -->
+  <rect x="0" y="755" width="1200" height="145" fill="#140c24" opacity="0.65"/>
+  <text x="600" y="818" text-anchor="middle" font-family="Georgia, serif" font-size="48" font-weight="700" fill="#fde68a">3D Birthday Sky Garden</text>
+  <text x="600" y="862" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="4" fill="#fef3c7">GOLDEN-HOUR LAWN • PHOTO EASELS • BLOW-OUT GAZEBO CAKE</text>
+</svg>

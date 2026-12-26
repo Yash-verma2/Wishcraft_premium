@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#6b0f2c"/>
+      <stop offset="55%" stop-color="#2c0714"/>
+      <stop offset="100%" stop-color="#0f0308"/>
+    </radialGradient>
+    <linearGradient id="envBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff9f5"/>
+      <stop offset="100%" stop-color="#f7dde3"/>
+    </linearGradient>
+    <linearGradient id="envFlap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <circle cx="600" cy="400" r="390" fill="url(#glow)"/>
+  <!-- Golden Bokeh Sparkles -->
+  <g fill="#fde68a">
+    <circle cx="180" cy="180" r="5" opacity="0.65"/>
+    <circle cx="290" cy="120" r="3.5" opacity="0.5"/>
+    <circle cx="940" cy="150" r="6" opacity="0.7"/>
+    <circle cx="1030" cy="280" r="4" opacity="0.55"/>
+    <circle cx="140" cy="430" r="4" opacity="0.45"/>
+    <circle cx="1050" cy="490" r="5" opacity="0.6"/>
+  </g>
+  <!-- Floating Petals & Hearts -->
+  <g opacity="0.75">
+    <text x="230" y="310" font-size="56">💖</text>
+    <text x="900" y="300" font-size="60">🌹</text>
+    <text x="310" y="540" font-size="44">💕</text>
+    <text x="860" y="555" font-size="46">✨</text>
+  </g>
+  <!-- Subtle Shadow under Envelope -->
+  <ellipse cx="600" cy="592" rx="285" ry="26" fill="#000000" opacity="0.45"/>
+  <!-- Rising Letter Card -->
+  <g transform="translate(600,320) rotate(-3)">
+    <rect x="-190" y="-125" width="380" height="220" rx="18" fill="#fffaf5" stroke="#f5c95e" stroke-width="3"/>
+    <text x="0" y="-58" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="38" fill="#9f1239">My Dearest Love,</text>
+    <line x1="-130" y1="-22" x2="130" y2="-22" stroke="#fda4af" stroke-width="3"/>
+    <line x1="-110" y1="8" x2="110" y2="8" stroke="#fecdd3" stroke-width="3"/>
+  </g>
+  <!-- Velvet Envelope -->
+  <g transform="translate(600,435)">
+    <rect x="-250" y="-105" width="500" height="275" rx="24" fill="url(#envBody)" stroke="#fde68a" stroke-width="4"/>
+    <polygon points="-246,-100 0,68 246,-100" fill="url(#envFlap)"/>
+    <polygon points="-246,166 -20,25 -246,-96" fill="#be123c" opacity="0.22"/>
+    <polygon points="246,166 20,25 246,-96" fill="#be123c" opacity="0.22"/>
+    <!-- Gold Wax Seal -->
+    <circle cx="0" cy="64" r="46" fill="#f59e0b" stroke="#fde68a" stroke-width="5"/>
+    <circle cx="0" cy="64" r="36" fill="#be123c"/>
+    <text x="0" y="79" text-anchor="middle" font-size="42">❤</text>
+  </g>
+  <!-- Bottom Title Band -->
+  <rect y="685" width="1200" height="215" fill="#12040a" opacity="0.78"/>
+  <text x="600" y="746" text-anchor="middle" font-family="sans-serif" font-size="24" letter-spacing="8" fill="#fda4af" font-weight="700">14 FEBRUARY • INTERACTIVE</text>
+  <text x="600" y="814" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="64" font-weight="700" fill="#fff1f2">Happy Valentine’s Day</text>
+  <text x="600" y="860" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="4" fill="#fde68a">ENVELOPE INTRO • LOVE LETTER • TIMELINE • COUPONS</text>
+</svg>
